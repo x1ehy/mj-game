@@ -473,23 +473,27 @@
       stars.append(star);
     });
   }
-  function renderTrialRoute() {
+  function renderTrialRoute(attempt = trial, showCurrent = true) {
     const route = $("trial-route");
     const path = $("trial-path");
+    const { gates } = attempt.route;
     path.replaceChildren();
-    for (let index = 1; index < trial.route.gates.length; index++) {
-      path.append(chartLine(trialPoints[index - 1], trialPoints[index], index < trial.index));
+    for (let index = 1; index < gates.length; index++) {
+      path.append(chartLine(trialPoints[index - 1], trialPoints[index], index < attempt.index));
     }
-    route.replaceChildren(...trial.route.gates.map((gate, index) => {
+    route.replaceChildren(...gates.map((gate, index) => {
+      const current = showCurrent && index === attempt.index;
+      const passed = index < attempt.index;
+      const failed = current && attempt.outcome === "failed";
       const node = el("li", undefined, "trial-gate");
-      if (index === trial.index) node.setAttribute("aria-current", "step");
-      node.toggleAttribute("data-passed", index < trial.index);
-      node.toggleAttribute("data-failed", index === trial.index && trial.outcome === "failed");
+      if (current) node.setAttribute("aria-current", "step");
+      node.toggleAttribute("data-passed", passed);
+      node.toggleAttribute("data-failed", failed);
       node.append(el("strong", gate.name), el("span", signed(gate.wave)), el("small", `安全 ${gate.low}–${gate.high}`));
       const point = el("div", undefined, "trial-point");
-      point.toggleAttribute("data-lit", index < trial.index);
-      point.toggleAttribute("data-active", index === trial.index);
-      point.toggleAttribute("data-failed", index === trial.index && trial.outcome === "failed");
+      point.toggleAttribute("data-lit", passed);
+      point.toggleAttribute("data-active", current);
+      point.toggleAttribute("data-failed", failed);
       point.style.setProperty("--point-delay", `${index * 140}ms`);
       positionChartItem(point, trialPoints[index]);
       point.append(el("span", gate.name));
@@ -528,39 +532,87 @@
         + (remaining === undefined ? "" : remaining ? " · 剩 1 次" : " · 已用完");
     }
   }
-  function openTrial() {
-    const next = World.breakthrough(state);
-    if (!next || selected !== state.place || !World.orders(state).some(order => order.id === "advance" && !order.disabled)) return;
+  function canStartTrial() {
+    return World.orders(state).some(order => order.id === "advance" && !order.disabled);
+  }
+  function showTrialDialog() {
+    if (!trialDialog.open) trialDialog.showModal();
+    trialDialog.scrollTop = 0;
+    $("trial-title").focus({ preventScroll: true });
+  }
+  function stopTrialMotion() {
     trialMotion?.cancel();
     trialMotion = null;
+  }
+  function openCultivationOverview() {
+    stopTrialMotion();
+    trial = null;
+    const next = World.breakthrough(state);
+    const ready = canStartTrial();
+    const herbs = state.inventory.herb || 0;
+    const preview = CultivationTrial.start(next?.target ?? "late");
+    if (!next) preview.index = preview.route.gates.length;
+    trialDialog.dataset.phase = "overview";
+    $("trial-title").textContent = "修为星图";
+    $("trial-close").textContent = "返回人物";
+    $("trial-current-realm").textContent = World.realm(state);
+    const progress = [["修为", next ? `${state.xp} / ${next.xp}` : state.xp]];
+    if (next) progress.push(["引气草", `${herbs} / ${next.herbs}`]);
+    $("trial-progress").replaceChildren(...progress.map(([label, value]) => {
+      const pair = el("div");
+      pair.append(el("dt", label), el("dd", value));
+      return pair;
+    }));
+    let note = "已达本版最高境界。";
+    if (next) {
+      if (state.battle) note = `下一境界为${next.name}，回到山河图后可尝试突破。`;
+      else if (ready) note = `可冲击${next.name}。通关后扣除修为和引气草。`;
+      else note = `攒齐上方的修为和引气草后，可冲击${next.name}。`;
+    }
+    $("trial-overview-note").textContent = note;
+    $("trial-enter").hidden = !ready;
+    $("trial-overview").hidden = false;
+    $("trial-play").hidden = true;
+    $("trial-after").hidden = true;
+    $("trial-reading").hidden = true;
+    $("trial-actions").hidden = true;
+    $("trial-fan-link").hidden = true;
+    realmStars();
+    renderTrialRoute(preview, false);
+    showTrialDialog();
+  }
+  function openTrial() {
+    const next = World.breakthrough(state);
+    if (!next || !canStartTrial()) return;
+    stopTrialMotion();
     trial = CultivationTrial.start(next.target);
     $("trial-title").textContent = `冲击${next.name}`;
+    $("trial-close").textContent = "退出修炼";
     $("trial-rules").textContent = "气息和招式都计入当前灵气。点穴位旁的招式，将灵气调进安全范围。"
       + (trial.route.limited ? "聚气和散气各能用一次，平息不限。" : "");
+    $("trial-overview").hidden = true;
     $("trial-play").hidden = false;
     $("trial-reading").hidden = false;
     $("trial-after").hidden = true;
     realmStars();
     renderTrial();
-    if (!trialDialog.open) trialDialog.showModal();
-    trialDialog.scrollTop = 0;
-    $("trial-title").focus({ preventScroll: true });
+    showTrialDialog();
   }
   function revealTrialResult() {
     if (!trialDialog.open || trialDialog.dataset.phase !== "reveal") return;
-    trialMotion?.cancel();
-    trialMotion = null;
+    stopTrialMotion();
     trialDialog.dataset.phase = "result";
     $("trial-title").textContent = "突破成功";
     realmStars(Encounters.realmId(state));
     $("trial-reveal").hidden = true;
     $("trial-result").hidden = false;
-    $("trial-finish").textContent = "返回山河图";
+    $("trial-finish").textContent = $("ledger").open ? "返回人物" : "返回山河图";
     $("trial-realm").focus();
   }
   function settleTrial() {
     const before = Encounters.attributes(state);
     if (!World.act(state, "advance")) { trialDialog.close(); return; }
+    selected = state.place;
     save();
     render();
     const after = Encounters.attributes(state);
@@ -601,6 +653,9 @@
     if (trial.outcome === "failed") $("trial-retry").focus();
     else if (button.disabled) $("trial-actions").querySelector('[data-technique="steady"]').focus({ preventScroll: true });
   });
+  $("trial-enter").addEventListener("click", () => {
+    if (trialDialog.open && trialDialog.dataset.phase === "overview" && !checkForNewerSave()) openTrial();
+  });
   $("trial-retry").addEventListener("click", () => { if (!checkForNewerSave()) openTrial(); });
   $("trial-close").addEventListener("click", () => trialDialog.close());
   trialDialog.addEventListener("keydown", event => {
@@ -616,9 +671,13 @@
   });
   trialDialog.addEventListener("close", () => {
     if (trialDialog.open) return;
-    trialMotion?.cancel();
-    trialMotion = null;
-    if (trial?.outcome === "passed" && activeSlot && !state.battle) $("latest").focus({ preventScroll: true });
+    stopTrialMotion();
+    if (trial?.outcome === "passed" && activeSlot) {
+      if ($("ledger").open) {
+        renderLedger();
+        $("dossier-cultivation")?.focus({ preventScroll: true });
+      } else $("latest").focus({ preventScroll: true });
+    }
     trial = null;
     delete trialDialog.dataset.phase;
   });
@@ -772,15 +831,25 @@
     for (const { name, desc } of effects) list.append(entry(name, desc));
     return list;
   }
-  function progressRow(label, count, goal) {
-    const row = el("div", undefined, "cultivation-row");
-    const caption = el("p");
-    caption.append(el("span", label), el("strong", `${count} / ${goal}`));
-    const progress = el("progress");
-    progress.max = goal;
-    progress.value = Math.min(count, goal);
-    progress.setAttribute("aria-label", label);
-    row.append(caption, progress);
+  function progressRow(label, count, goal, buttonId) {
+    const row = buttonId
+      ? ledgerButton(buttonId, undefined, "cultivation-row cultivation-link")
+      : el("div", undefined, "cultivation-row");
+    if (buttonId) {
+      row.setAttribute("aria-haspopup", "dialog");
+      row.setAttribute("aria-controls", "trial-dialog");
+      row.title = "查看修为星图";
+    }
+    const caption = el("span", undefined, "cultivation-caption");
+    caption.append(el("span", label), el("strong", goal ? `${count} / ${goal}` : count));
+    row.append(caption);
+    if (goal) {
+      const progress = el("progress");
+      progress.max = goal;
+      progress.value = Math.min(count, goal);
+      progress.setAttribute("aria-label", label);
+      row.append(progress);
+    }
     return row;
   }
   function renderCharacter(body) {
@@ -806,11 +875,10 @@
     const cultivation = el("div", undefined, "cultivation");
     const next = World.breakthrough(state);
     const herbCount = state.inventory.herb || 0;
-    if (!next) cultivation.append(el("p", `当前修为 ${state.xp} · 已达本版最高境界`, "ledger-note"));
-    else {
-      cultivation.append(el("h4", "突破至" + next.name), progressRow("修为", state.xp, next.xp), progressRow("引气草", herbCount, next.herbs));
-      if (state.xp >= next.xp && herbCount >= next.herbs) cultivation.append(el("p", "可在地图的行动列表中突破。", "ledger-note"));
-    }
+    if (next) cultivation.append(el("h4", "突破至" + next.name));
+    cultivation.append(progressRow("修为", state.xp, next?.xp, "dossier-cultivation"));
+    if (next) cultivation.append(progressRow("引气草", herbCount, next.herbs));
+    else cultivation.append(el("p", "已达本版最高境界。", "ledger-note"));
     const stars = el("ul", undefined, "realm-star-ledger");
     stars.setAttribute("aria-label", "境界星");
     const unlocked = litRealmIndex();
@@ -1036,6 +1104,7 @@
   $("ledger-content").addEventListener("click", e => {
     const btn = e.target.closest("button"); if (!btn) return;
     if (checkForNewerSave()) { renderLedger(); return; }
+    if (btn.id === "dossier-cultivation") { openCultivationOverview(); return; }
     if (btn.id === "toggle-tips") {
       state.hideTips = !state.hideTips;
       save(); renderTips(); renderLedger();
