@@ -83,10 +83,10 @@
   <main class="atlas-shell" id="atlas-view" hidden>
     <header class="atlas-header">
       <div>
-        <h1>青瓦郡山河图</h1>
+        <h1 id="atlas-title">青瓦郡山河图</h1>
         <p id="world-premise">天门闭了三十年。仙盟重划灵脉，灭家的田要在第五日交割。</p>
       </div>
-      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.3.1</small></div>
+      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.4.0</small></div>
     </header>
     <section class="atlas-dispatch" aria-label="追踪任务">
       <div class="quest-heading"><span class="field-label">追踪任务</span><span id="quest-deadline"></span></div>
@@ -101,6 +101,12 @@
             <span id="route-trail" aria-hidden="true" hidden></span>
             <span id="traveler" aria-hidden="true"><span class="hero-avatar" data-hero-art></span></span>
             <span id="route-note" hidden></span>
+          </div>
+          <div id="canal-scene" class="canal-scene" hidden>
+            <div class="canal-board" id="canal-points" role="group" aria-label="废渠交互地点" tabindex="-1">
+              <img class="map-art" src="art/locations/canal-interior.webp" alt="废渠横跨两岸，左岸有药圃，水闸旁立着木轮，右岸有一座石台。" width="1536" height="1024" loading="lazy">
+            </div>
+            <button class="scene-back" id="scene-back" type="button">‹ 回山河图</button>
           </div>
           <figcaption>
             <span class="map-traveler"><span class="hero-avatar" data-hero-art aria-hidden="true"></span><span id="map-position">灭霸在灭家村</span></span>

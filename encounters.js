@@ -48,9 +48,11 @@ const Encounters = (() => {
     tallyBand: { slot: "head", quality: "fine", stats: { defense: 100, maxHealth: 900 } },
     jacket: { slot: "body", quality: "fine", stats: { defense: 600 } },
     trousers: { slot: "legs", quality: "common", stats: { maxHealth: 1200 } },
+    sluiceLeggings: { slot: "legs", quality: "common", stats: { maxHealth: 600, defense: 100 } },
     shoes: { slot: "feet", quality: "common", stats: { speed: 120 } },
     buckle: { slot: "accessory", quality: "superior", stats: { attack: 700 } },
     reedBell: { slot: "accessory", quality: "fine", stats: { maxHealth: 700, speed: 60 } },
+    waterBracelet: { slot: "accessory", quality: "fine", stats: { defense: 300 } },
     lid: { slot: "weapon", quality: "superior", stats: {} },
     seal: { slot: "weapon", quality: "superior", stats: {} },
   };

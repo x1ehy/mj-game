@@ -26,18 +26,78 @@ button:hover:not(:disabled) { text-decoration-color: currentColor; }
 .field-layout { display: grid; grid-template-columns: minmax(0,1.92fr) minmax(19rem,1fr); gap: clamp(1rem,2vw,1.7rem); align-items: start; }
 .map-column { min-width: 0; }
 .atlas-figure { margin: 0; background: #314337; border: 1px solid #53604e; }
-.atlas-map { position: relative; isolation: isolate; }
+.atlas-map, .canal-board { position: relative; isolation: isolate; }
+.canal-scene { position: relative; }
 .map-art { width: 100%; height: auto; display: block; aspect-ratio: 3/2; }
 .atlas-figure figcaption { display: flex; justify-content: space-between; align-items: center; gap: .4rem; padding: .6rem .9rem; color: #f8f1dc; font-size: .82rem; }
 #map-position { font-weight: 700; }
-.pin { transform: translate(-50%,-50%); position: absolute; display: grid; place-items: center; min-height: 44px;
-  padding: 4px; border: none; background: transparent; cursor: pointer; font: bold clamp(.88rem,1.35vw,1.12rem) var(--font-title); }
-.pin span { background: #f7edcf; color: #26342b; padding: .29rem .8rem; border: 1px solid #4f523d; }
-.pin span::before { content: "◇"; margin-right: .32em; }
-.pin[data-current="true"] span { color: #fff5da; background: #873c2e; border-color: #f8e8bc; }
-.pin[data-current="true"] span::before { content: "◆"; }
-.pin[aria-pressed="true"] span { outline: 2px solid #f7eac7; outline-offset: 1px; }
-.pin:hover span { outline: 2px solid #654936; }
+.pin {
+  --emblem-size: clamp(1.85rem, 3.1vw, 2.65rem);
+  --emblem-paper: #2d493e;
+  --emblem-ink: #f6e3b7;
+  position: absolute; transform: translate(-50%, calc(var(--emblem-size) / -2 - 3px));
+  display: grid; justify-items: center; gap: .16rem; min-width: 44px; min-height: 44px;
+  padding: 3px 4px; border: 0; background: none; cursor: pointer; white-space: nowrap;
+  font: bold clamp(.78rem,1.3vw,1.04rem)/1.2 var(--font-title);
+}
+.pin-label { background: #f7edcf; color: #26342b; padding: .18rem .48rem; border: 1px solid #5c553e; border-radius: .75rem; }
+.pin-emblem {
+  position: relative; display: grid; place-items: center; width: var(--emblem-size); aspect-ratio: 1;
+  border: 1px solid #d6bf8c; border-radius: 50%; color: var(--emblem-ink);
+  background: var(--emblem-paper); box-shadow: 0 2px 6px #28281cb0;
+}
+.pin-emblem::before, .pin-emblem::after { content: ""; grid-area: 1/1; }
+.pin[data-emblem="village"] { --emblem-paper: #574a32; }
+.pin[data-emblem="village"] .pin-emblem::before {
+  width: 63%; height: 58%; background: currentColor;
+  clip-path: polygon(50% 0,100% 43%,88% 48%,88% 100%,60% 100%,60% 65%,42% 65%,42% 100%,13% 100%,13% 48%,0 43%);
+}
+.pin[data-emblem="town"] { --emblem-paper: #6a4b31; }
+.pin[data-emblem="town"] .pin-emblem { border-radius: 48% 48% 30% 30%; }
+.pin[data-emblem="town"] .pin-emblem::before {
+  width: 70%; height: 36%; border: .18rem solid currentColor; border-bottom: 0;
+  border-radius: 70% 70% 0 0; translate: 0 12%;
+}
+.pin[data-emblem="town"] .pin-emblem::after { width: 74%; height: 2px; background: currentColor; translate: 0 420%; }
+.pin[data-emblem="academy"] { --emblem-paper: #384a54; }
+.pin[data-emblem="academy"] .pin-emblem { border-radius: 27% 27% 42% 42%; }
+.pin[data-emblem="academy"] .pin-emblem::before {
+  width: 72%; height: 70%; background: currentColor;
+  clip-path: polygon(50% 0,85% 32%,65% 34%,100% 65%,80% 68%,80% 97%,62% 97%,62% 72%,39% 72%,39% 97%,20% 97%,20% 68%,0 65%,36% 34%,15% 32%);
+}
+.pin[data-emblem="canal"] .pin-emblem::before {
+  width: 62%; aspect-ratio: 1; border: 2px solid currentColor; border-radius: 50%;
+  background: repeating-conic-gradient(currentColor 0deg 10deg, transparent 10deg 60deg);
+}
+.pin[data-emblem="canal"] .pin-emblem::after { width: 19%; aspect-ratio: 1; background: currentColor; border-radius: 50%; }
+.pin[data-emblem="herbs"] { --emblem-paper: #345742; }
+.pin[data-emblem="herbs"] .pin-emblem::before, .pin[data-emblem="herbs"] .pin-emblem::after {
+  width: 45%; height: 35%; background: currentColor; border-radius: 7% 85% 10% 85%; rotate: 14deg; translate: -24% 21%;
+}
+.pin[data-emblem="herbs"] .pin-emblem::after { scale: -1 1; rotate: -12deg; translate: 30% -20%; }
+.pin[data-emblem="arena"] { --emblem-paper: #633d33; }
+.pin[data-emblem="arena"] .pin-emblem { border-radius: 33% 33% 45% 45%; }
+.pin[data-emblem="arena"] .pin-emblem::before {
+  width: 64%; height: 68%; rotate: 28deg; background: currentColor;
+  clip-path: polygon(6% 1%,94% 1%,94% 41%,61% 41%,61% 100%,39% 100%,39% 41%,6% 41%);
+}
+.pin[data-current="true"] { --emblem-paper: #873c2e; }
+.pin[data-current="true"] .pin-label { color: #fff5da; background: #873c2e; border-color: #f8e8bc; }
+.pin[data-quest]::after {
+  content: ""; position: absolute; inset: 4px calc(50% - var(--emblem-size) / 2) auto auto;
+  width: .56rem; aspect-ratio: 1; border: 1px solid #784630;
+  background: #ffe19f; border-radius: 50%; box-shadow: 0 0 0 2px #a34f31;
+}
+.pin:is([aria-pressed="true"],:hover,:focus-visible) { z-index: 1; }
+.pin:is([aria-pressed="true"],:hover,:focus-visible) .pin-emblem { outline: 2px solid #fff0be; outline-offset: 1px; }
+.pin:is([aria-pressed="true"],:hover,:focus-visible) .pin-label { box-shadow: 0 0 0 1px #fff0be, 0 2px 6px #28281c80; }
+.scene-back {
+  position: absolute; z-index: 1; top: .55rem; right: .55rem; min-height: 2.75rem;
+  padding: .3rem .8rem; border: 1px solid #ccb78e; border-radius: .25rem;
+  background: #233b32; color: #fff2d8; cursor: pointer; font: 700 .85rem var(--font-ui);
+}
+.scene-back:hover { background: #365b49; }
+#atlas-view[data-canal-view] .place-vignette { display: none; }
 .deed-sheet { border-block: 1px solid var(--control-line); padding: .85rem 0 .95rem; margin-top: 1.05rem; }
 .letter-title,.local-head,.ledger-head,.atlas-footer { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
 .letter-title .field-label, #deed-state { color: var(--seal); }
@@ -233,7 +293,6 @@ dialog::backdrop { background: rgb(23 31 25 / .6); }
   .binding nav { gap: .25rem; }
   .binding button { font-size: .8rem; }
   .book-seal { width: 1.4rem; height: 1.4rem; }
-  .pin span { padding: .24rem .43rem; }
   .atlas-figure figcaption { padding: .48rem; font-size: .75rem; }
   .atlas-header { padding-top: 1rem; }
   .atlas-header p { font-size: .86rem; }

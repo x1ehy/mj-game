@@ -8,7 +8,7 @@
 
 ## 游戏版本
 
-版本号显示在开始菜单和山河图郡历下方。`v0.3.1` 为装备添加品质标记。
+版本号显示在开始菜单和山河图郡历下方。`v0.4.0` 增加废渠内景、概率装备和新版地点图标。
 
 - 修复问题、小幅调整画面或数值时升补丁号，例如 `v0.1.1`。
 - 新玩法、地图或剧情章节随次版本发布，例如 `v0.2.0`。
@@ -24,9 +24,18 @@
 
 地图的「追踪任务」显示下一步动作、地点和日期。点「定位」可查看路线或找到本地行动，确认动身才会赶路。在郡中纪事可切换要追踪的事，或查看已办结的结果。第五日错过田契交割后仍可申诉。水案会按剩余天数、人物行踪和手中凭据推算还能递交的方案。
 
+抵达废渠后可在内景点击闸口、渠边药圃和试锤台，分别查看查闸、采药和切磋等行动。任务定位会标出对应地点。点「回山河图」可以继续去别处。切换地图和查看地点都不耗日。
+
 在地图或战斗中，点击「菜单」可返回开始画面。点击「清除存档」或按 `Shift + Delete` 可打开当前槽位的警告框，也可从选档列表清除指定档位。按 `Esc` 或选「保留存档」可取消。确认清除后回到选档列表。
 
-点地图上的地名先看行程，再选「动身」才会过一天。「人物」里能查境界、属性、招式和突破条件。「背包」可查看随身物品、比较法器，或在地图上换装。「郡中纪事」里能查熟人今明两日的行踪。赶路、歇脚、吐纳、采草、收谷各耗一日，问话、递状和战斗不推进郡历。
+点地图上的地名先看行程，再选「动身」才会过一天。「人物」里能查境界、属性、招式和突破条件。「背包」可查看随身物品、比较法器，或在地图上换装。「郡中纪事」里能查熟人今明两日的行踪。赶路、歇脚、吐纳、采草、清理闸脚和收谷各耗一日，问话、递状和战斗不推进郡历。
+
+| 废渠探索装备 | 获得方式 | 属性 |
+| --- | --- | --- |
+| 渠工绑腿（凡品，裤子） | 到渠边药圃采引气草，每次有 20% 概率额外拾得。 | 体力上限 +600，防御 +100 |
+| 水纹护腕（良品，配饰） | 重开废渠后清理闸脚，每次得 1 灵石，有 15% 概率额外拾得。 | 防御 +300 |
+
+两件装备在同一存档各可拾得一次。
 
 | 想试的玩法 | 开局可以怎么走 |
 | --- | --- |
@@ -184,6 +193,17 @@
 <summary>本版地图与闸口原画（内置 ImageGen）</summary>
 
 [青瓦郡地图](art/locations/qingwa-atlas.webp) 上的地点标记由网页叠加。[功德水表](art/locations/sluice.webp) 在废渠战斗时出场。
+
+<details>
+<summary>废渠内景和渠工装备图（内置 ImageGen）</summary>
+
+[废渠内景](art/locations/canal-interior.webp) 用于放置闸口、药圃和试锤台三个标记。[渠工装备图](art/items/canal-gear.webp) 左格为渠工绑腿，右格为水纹护腕。
+
+> Create one continuous landscape illustration for an original Chinese cultivation browser game location, composed as a playable clickable map. Wide 3:2 aspect ratio. Antique realistic Chinese woodblock panorama with fine etched lines, aged parchment, muted mineral green river, warmer rocky ground, carefully observed rural architecture. A wide gently elevated viewpoint, all three focal spots placed clearly in their distinct parts of the same scene. At x about 54%, y about 46% of the image, show an abandoned wooden sluice wheel and stone gates over the river, visible curved timber detail. At x about 24%, y about 69%, put a clearly recognizable small wild herb patch, five leafy mulberry-like clusters beside a narrow footpath on the left bank, a little raised stone border. At x about 81%, y about 67%, put a broad empty rectangular stone sparring dais on the right bank, with two weathered upright posts and a low rust-red rope. Show each whole landmark in the same continuous clear wide shot, leave clear water and daylight between them. Slate mountains, low remote pines and river bend in background, foreground details usable as a visual map. Balanced open composition, mild sunlight, rich but restrained hand-drawn texture. No people, figures, weapons, signs, text, borders, icons, markup, arrows, dividers, or UI.
+
+> Create one landscape 2-to-1 inventory art texture for an original Chinese cultivation web game. Two equal square invisible cells side by side. Each cell has an individual isolated still-life equipment icon centered and wholly contained in its own cell with generous ivory margins. Left cell: one pair of rugged folded dark indigo cotton ankle bindings from a rural sluice worker, stacked in two recognizable cloth loops with pale stitched ends. Right cell: a single jade-green and worn bronze wrist cuff engraved with an elegant line like a flowing ripple, small narrow band without a jewel, seen three-quarter view. Two clearly distinct silhouettes easy to read at 44 pixels. Continuous matte warm ivory paper across the image, no lines between cells or outlines around cells. Detailed historical Chinese woodblock style with precise realistic material texture, muted mineral pigments, finely etched graphite contours and soft shadows wholly within each cell. No hands, people, words, labels, watermark, separator or added props.
+
+</details>
 
 地图生成提示词
 
