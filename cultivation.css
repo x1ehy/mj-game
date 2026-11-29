@@ -1,5 +1,5 @@
 #trial-dialog {
-  --night: #0e1d22;
+  --night: #0e1b28;
   --starlight: #f4d493;
   --moonlight: #eef0d9;
   --constellation-line: #a08f66;
@@ -44,7 +44,7 @@
   isolation: isolate;
   min-width: 0;
   container-type: size;
-  background: radial-gradient(ellipse at 50% 57%, #233435, transparent 70%);
+  background: radial-gradient(ellipse at 50% 57%, #223345, transparent 70%);
 }
 .trial-canvas {
   --fan-width: clamp(6.1rem, 24cqw, 9.25rem);

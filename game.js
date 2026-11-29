@@ -435,10 +435,10 @@
   }
   const signed = value => value > 0 ? "+" + value : value < 0 ? "−" + Math.abs(value) : "0";
   // Positions are percentages of the portrait, aligned to the seated figure.
-  const trialPoints = [[50, 60], [50, 47], [50, 23], [42, 67]];
+  const trialPoints = [[50.5, 63], [50.5, 42], [50, 17.5], [43, 73]];
   const realmMilestones = [
-    { id: "middle", point: [36, 11] },
-    { id: "late", point: [60, 8] },
+    { id: "middle", point: [36, 9] },
+    { id: "late", point: [60, 6] },
   ];
   const litRealmIndex = () => realmMilestones.findIndex(star => star.id === Encounters.realmId(state));
   function positionChartItem(node, [x, y]) {
