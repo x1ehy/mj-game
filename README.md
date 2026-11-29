@@ -8,7 +8,7 @@
 
 ## 游戏版本
 
-版本号显示在开始菜单和山河图郡历下方。`v0.4.0` 增加废渠内景、概率装备和新版地点图标。
+版本号显示在开始菜单和山河图郡历下方。`v0.5.0` 增加青瓦镇集市、交易面板和茶棚消息。
 
 - 修复问题、小幅调整画面或数值时升补丁号，例如 `v0.1.1`。
 - 新玩法、地图或剧情章节随次版本发布，例如 `v0.2.0`。
@@ -25,6 +25,8 @@
 地图的「追踪任务」显示下一步动作、地点和日期。点「定位」可查看路线或找到本地行动，确认动身才会赶路。在郡中纪事可切换要追踪的事，或查看已办结的结果。第五日错过田契交割后仍可申诉。水案会按剩余天数、人物行踪和手中凭据推算还能递交的方案。
 
 抵达废渠后可在内景点击闸口、渠边药圃和试锤台，分别查看查闸、采药和切磋等行动。任务定位会标出对应地点。点「回山河图」可以继续去别处。切换地图和查看地点都不耗日。
+
+抵达青瓦镇后可在药摊按每株 2 灵石出售引气草，按每枚 2 灵石购买回气丸，成交后余额立即更新。点火箭摊位里的校服可与当前身体装备对比，再花 5 灵石购买。火箭外出时摊位显示去向及预计出摊日。桥头茶棚每天会报钢铁侠的行踪，偶数日可帮茶摊寻找送错的茶。
 
 在地图或战斗中，点击「菜单」可返回开始画面。点击「清除存档」或按 `Shift + Delete` 可打开当前槽位的警告框，也可从选档列表清除指定档位。按 `Esc` 或选「保留存档」可取消。确认清除后回到选档列表。
 
@@ -193,6 +195,15 @@
 <summary>本版地图与闸口原画（内置 ImageGen）</summary>
 
 [青瓦郡地图](art/locations/qingwa-atlas.webp) 上的地点标记由网页叠加。[功德水表](art/locations/sluice.webp) 在废渠战斗时出场。
+
+<details>
+<summary>青瓦镇集市底图（内置 ImageGen）</summary>
+
+[青瓦镇集市](art/locations/town-market.webp) 上的药摊、旧衣摊和桥头茶棚分别与场景里的三处交互标记对齐。
+
+> Use case: stylized-concept. Wide 3:2 landscape for a clickable local map of Qingwa Town, an original Chinese cultivation browser RPG. A gently elevated full scene of a small historic market by a single arched stone bridge, complete with antique roof tiles, narrow canal, ancient Jiangnan shopfronts, and a wider worn stone market lane. Place three legible landmarks well apart in this one continuous scene, reserved for game markers. At x about 21%, y about 61% on the left, an open pharmacy stall with a green-gray awning and baskets of herbs set out on the stone. At x about 50%, y about 54% in the middle, a standalone secondhand fabric stall with an ochre awning and a folded blue and white piece of clothing on the table. At x about 79%, y about 63% on the right side near the stone bridge, a tea shelter with a muted rust-colored awning, wooden stools and a small teapot. Make the goods and awnings distinct and give all three landmarks breathing room in the same clear wide image. Restrained antique Chinese woodblock watercolor panorama, fine hatched dark graphite contours, natural architecture and materials, muted river greens, slate roof tiles, moss on stone, aged ivory tones, calm late-morning light. Mountain slopes are visible beyond the river behind the town. No people, animals, writing, symbols, signs, frames, borders, watermark, floating icons or interface.
+
+</details>
 
 <details>
 <summary>废渠内景和渠工装备图（内置 ImageGen）</summary>

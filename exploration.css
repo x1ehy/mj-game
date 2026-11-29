@@ -47,13 +47,15 @@ body[data-crossing] :is(.binding, #atlas-view, #battle-view) { pointer-events: n
     position: absolute; inset: 0 var(--rail) 0 0; overflow: hidden; container-type: size;
     background: #d3c7a8; border: 0;
   }
-  .canal-scene { position: absolute; inset: 0; }
+  .local-scene { position: absolute; inset: 0; background: #34493d; }
   .scene-back { top: var(--edge); right: var(--edge); }
-  .atlas-map, .canal-board {
+  .atlas-map, .scene-board {
     position: absolute; width: max(100cqw, 150cqh); height: max(100cqh, 66.6667cqw);
     left: 50%; top: 50%; transform: translate(-50%, -50%);
   }
   .map-art { width: 100%; height: 100%; }
+  .scene-board { width: clamp(100cqw, 150cqh, 118cqw); height: auto; }
+  .scene-board .map-art { height: auto; }
   .atlas-figure figcaption {
     position: absolute; bottom: var(--edge); right: var(--edge); display: block;
     background: #233b32ed; color: #fff2d8; font-size: .76rem; padding: .3rem .65rem;
@@ -135,7 +137,7 @@ body[data-crossing] :is(.binding, #atlas-view, #battle-view) { pointer-events: n
   body:has(#atlas-view:not([hidden])) #ledger { inset-block-start: 0; height: 100dvh; }
 }
 @media (min-width: 64rem) and (max-aspect-ratio: 1/1) {
-  .atlas-map, .canal-board { width: 100%; height: auto; }
+  .atlas-map, .scene-board { width: 100%; height: auto; }
   .atlas-figure { background: #d4c8ac; }
 }
 @media (min-width: 64rem) and (min-height: 34rem) and (prefers-reduced-motion: no-preference) {
@@ -233,6 +235,51 @@ body[data-crossing] :is(.binding, #atlas-view, #battle-view) { pointer-events: n
 .place-vignette[data-site="town"] { background-position: 17% 31%; }
 .place-vignette[data-site="academy"] { background-position: 97% 21%; }
 .place-vignette[data-site="canal"] { background-position: 91% 73%; }
+.market-panel {
+  margin-block: .75rem .95rem; padding-block: .18rem .36rem; border-block: 1px solid var(--control-line);
+}
+.market-panel h3 { margin-top: .5rem; font: bold 1.12rem var(--font-title); }
+.market-stock {
+  display: flex; gap: .6rem 1.05rem; flex-wrap: wrap; margin: 0; padding-block: .58rem;
+}
+.market-stock div { flex: 1 0 auto; display: flex; align-items: baseline; gap: .35rem; justify-content: space-between; }
+.market-stock dt, .market-row small, .market-item-caption small { color: var(--muted); font-size: .79rem; }
+.market-stock dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+.market-stock:has(div + div) div { padding-inline-end: .55rem; border-inline-end: 1px solid var(--line); }
+.market-stock div:last-child { padding-inline-end: 0; border-inline-end: 0; }
+.market-row {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: .6rem;
+  padding-block: .52rem; border-top: 1px solid var(--line);
+}
+.market-row strong, .market-row small, .market-item-caption small { display: block; }
+.market-button {
+  min-height: 2.75rem; padding: .3rem .6rem; border: 1px solid #42574b; border-radius: .18rem;
+  background: #293e34; color: #fff7e5; cursor: pointer; font: 700 .85rem var(--font-ui);
+}
+.market-button:hover:not(:disabled) { background: #426050; }
+.market-button:disabled { background: transparent; border-color: var(--line); color: var(--muted); cursor: default; }
+.market-panel .market-unavailable { color: #874632; font-size: .8rem; }
+.market-note { margin-block: .25rem .55rem; font-size: .88rem; line-height: 1.52; color: var(--muted); }
+.market-item { border-top: 1px solid var(--line); }
+.market-item summary {
+  display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: .55rem;
+  padding-block: .65rem; cursor: pointer; font-size: .88rem;
+}
+.market-item summary:hover strong { text-decoration: underline; }
+.market-item summary::-webkit-details-marker { display: none; }
+.market-item-price { text-align: end; white-space: nowrap; }
+.market-item-caption strong, .market-item-caption .equipment-quality { margin-inline-end: .25rem; }
+.market-compare {
+  width: 100%; border-collapse: collapse; margin-block: .3rem .7rem;
+  font-size: .83rem; font-variant-numeric: tabular-nums;
+}
+.market-compare :is(th, td) { padding: .33rem .2rem; border-bottom: 1px solid var(--line); text-align: end; }
+.market-compare th { color: var(--muted); font-weight: 400; }
+.market-compare th:first-child { text-align: start; }
+.market-compare td { white-space: nowrap; }
+.market-compare td small { margin-inline-start: .3rem; font-size: .78rem; }
+.market-item-footer { display: flex; gap: .4rem; align-items: center; justify-content: space-between; }
+.market-item-footer button { margin-inline-start: auto; }
 .starter-tip {
   margin-block: .6rem; padding: .42rem .65rem; border-inline-start: 2px solid var(--bronze);
   background: var(--bronze-pale); color: var(--ink); font-size: .82rem; line-height: 1.55;

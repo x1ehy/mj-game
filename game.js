@@ -10,8 +10,8 @@
   let opening = null;
   let resetTarget = null;
   let selected = state.place;
-  let canalView = false;
-  let canalPoint = null;
+  let sceneOpen = false;
+  let scenePoint = null;
   let panel = "";
   let bagCategory = "gear";
   let bagItem = null;
@@ -25,16 +25,31 @@
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const fullAtlas = matchMedia("(min-width: 64rem) and (min-height: 34rem)");
   const trialDialog = $("trial-dialog");
-  const canalPoints = {
-    gate: { name: "闸口", emblem: "canal", x: 49, y: 45, actions: ["rigGate", "gaugeFlow", "inspectGear", "canalFind", "salvageGate"] },
-    herbs: { name: "渠边药圃", emblem: "herbs", x: 18, y: 63, actions: ["gather", "flowPractice"],
-      lore: "引气草贴着石垄长。拨开叶子，还能看见渠工留下的旧物。" },
-    arena: { name: "试锤台", emblem: "arena", x: 80, y: 61, actions: ["spar"],
-      lore: "托尔在石台上试锤。想切磋就上台，打完随时可以回渠边歇脚。" },
+  const localScenes = {
+    canal: {
+      intro: "查看闸口、渠边药圃和试锤台。",
+      points: {
+        gate: { name: "闸口", emblem: "canal", x: 49, y: 45, actions: ["rigGate", "gaugeFlow", "inspectGear", "canalFind", "salvageGate"] },
+        herbs: { name: "渠边药圃", emblem: "herbs", x: 18, y: 63, actions: ["gather", "flowPractice"],
+          lore: "引气草贴着石垄长。拨开叶子，还能看见渠工留下的旧物。" },
+        arena: { name: "试锤台", emblem: "arena", x: 80, y: 61, actions: ["spar"],
+          lore: "托尔在石台上试锤。想切磋就上台，打完随时可以回渠边歇脚。" },
+      },
+    },
+    town: {
+      intro: "逛药摊、火箭摊位和桥头茶棚。",
+      points: {
+        pharmacy: { name: "药摊", emblem: "pharmacy", x: 19, y: 60, actions: ["sell", "buyPill"] },
+        rocket: { name: "火箭摊位", emblem: "merchant", x: 49, y: 52,
+          actions: ["broker", "pay", "favor", "repay", "talkRocket", "buyJacket", "cashSlip", "signFranchise"] },
+        tea: { name: "桥头茶棚", emblem: "tea", x: 83, y: 61, actions: ["bridgeTea"] },
+      },
+    },
   };
-  function pointForAction(id) {
-    if (id === "fight") return state.waterCase?.outcome ? "arena" : "gate";
-    return Object.keys(canalPoints).find(point => canalPoints[point].actions.includes(id));
+  function pointForAction(place, id) {
+    if (!localScenes[place]) return null;
+    if (place === "canal" && id === "fight") return state.waterCase?.outcome ? "arena" : "gate";
+    return Object.keys(localScenes[place].points).find(point => localScenes[place].points[point].actions.includes(id));
   }
 
   const isCount = n => Number.isSafeInteger(n) && n >= 0;
@@ -85,8 +100,8 @@
     lastSave = raw;
     saveMessage = persistent ? `已存入槽位 ${activeSlot}` : "进度暂存在此标签页";
     selected = state.place;
-    canalView = state.place === "canal";
-    canalPoint = null;
+    sceneOpen = Object.hasOwn(localScenes, state.place);
+    scenePoint = null;
   }
   function save() {
     if (!activeSlot) return;
@@ -208,8 +223,9 @@
   function renderAtlas() {
     renderTips();
     const here = selected === state.place;
-    const inCanal = here && selected === "canal" && canalView;
-    const point = inCanal && canalPoints[canalPoint];
+    const scene = here ? localScenes[selected] : null;
+    const inScene = Boolean(scene && sceneOpen);
+    const point = inScene && scene.points[scenePoint];
     const place = World.places[selected];
     const preview = here ? state : structuredClone(state);
     if (!here) World.travel(preview, selected);
@@ -219,15 +235,18 @@
     $("map-position").textContent = `灭霸在${World.places[state.place].name}`;
     const quest = Quests.tracked(Quests.list(state), state.trackedQuest);
     const target = quest?.step;
-    const guidedPoint = target?.place === "canal" && pointForAction(target.action);
-    $("atlas-map").hidden = inCanal;
-    $("canal-scene").hidden = !inCanal;
-    $("atlas-title").textContent = inCanal ? "废渠" : "青瓦郡山河图";
-    $("atlas-view").toggleAttribute("data-canal-view", inCanal);
-    $("canal-points").querySelectorAll("button").forEach(button => {
-      button.toggleAttribute("data-quest", button.dataset.point === guidedPoint);
-      button.setAttribute("aria-pressed", String(button.dataset.point === canalPoint));
-    });
+    $("atlas-map").hidden = inScene;
+    $("atlas-title").textContent = inScene ? place.name : "青瓦郡山河图";
+    for (const id of Object.keys(localScenes)) {
+      const visible = inScene && selected === id;
+      $(id + "-scene").hidden = !visible;
+      if (!visible) continue;
+      const guidedPoint = target?.place === id && pointForAction(id, target.action);
+      $(id + "-points").querySelectorAll("button").forEach(button => {
+        button.toggleAttribute("data-quest", button.dataset.point === guidedPoint);
+        button.setAttribute("aria-pressed", String(button.dataset.point === scenePoint));
+      });
+    }
     const origin = World.places[state.place];
     layoutTrail();
     $("traveler").style.left = origin.x + "%";
@@ -243,7 +262,7 @@
     $("hud-cultivation").textContent = `修为 ${state.xp}${nextRealm ? " / " + nextRealm.xp : ""}　灵石 ${state.stones}`;
     $("hud-gear").textContent = `装备 · ${Object.values(state.equipped).filter(Boolean).length} / 6`;
     $("hud-vitals").textContent = `体力上限 ${heroStats.maxHealth.toLocaleString("zh-CN")}　灵力上限 ${heroStats.maxSpirit}`;
-    $("travel-hint").textContent = inCanal ? "点场景标记查看行动" : FirstRain.ferry(state, "village") ? "点灭家村 · 乘索当日回村" : "点地名探路 · 赶路耗一日";
+    $("travel-hint").textContent = inScene ? "点场景标记查看行动" : FirstRain.ferry(state, "village") ? "点灭家村 · 乘索当日回村" : "点地名探路 · 赶路耗一日";
     document.querySelectorAll("[data-place]").forEach(pin => {
       const id = pin.dataset.place;
       pin.toggleAttribute("data-quest", quest?.step?.place === id);
@@ -264,8 +283,11 @@
     locate.textContent = quest?.step ? "定位 · " + Quests.describe(quest.step, state) : quest?.note || "";
     $("place-context").textContent = here ? "灭霸所在" : `行程预览 · 第 ${visitDay} 日抵达`;
     $("place-name").textContent = point?.name || place.name;
+    $("place-vignette").hidden = inScene;
     $("place-vignette").dataset.site = selected;
     $("place-tag").textContent = point ? place.name : place.tag;
+    const marketPoint = point && selected === "town" ? scenePoint : null;
+    $("place-lore").hidden = Boolean(marketPoint);
     $("place-lore").textContent = point?.lore || World.describe(preview, selected);
     $("visitors").textContent = `${here ? "今日在场" : "抵达时在场"}　${visitors.map(([,p]) => p.name).join("、") || "暂无熟人"}`;
     const [latest, previous] = state.journal;
@@ -282,11 +304,12 @@
       actions = [{ id: "readRain", name: "回祠堂檐下商议", desc: "和钢铁侠、灭建国决定先去哪边救急。" },
         ...actions.filter(order => !isRainChoice(order))];
     }
+    actions = renderMarket(marketPoint, actions);
     if (point) {
-      actions = actions.filter(action => pointForAction(action.id) === canalPoint || action.id === "wait");
-      actions.push({ id: "clearCanalPoint", name: "查看废渠全部行动" });
-    } else if (here && selected === "canal" && !inCanal) {
-      actions.unshift({ id: "openCanal", name: "进入废渠场景", desc: "查看闸口、渠边药圃和试锤台。" });
+      actions = actions.filter(action => pointForAction(selected, action.id) === scenePoint || action.id === "wait");
+      actions.push({ id: "clearScenePoint", name: `查看${place.name}全部行动` });
+    } else if (scene && !inScene) {
+      actions.unshift({ id: "openLocalScene", name: `进入${place.name}场景`, desc: scene.intro });
     }
     const guided = target?.place === selected && (here && target.day === state.day
       ? actions.find(a => a.id === target.action && !a.disabled) : !here && actions.find(a => a.id === "travel"));
@@ -322,7 +345,7 @@
       b.health <= b.maxHealth * .4 ? "等会儿，我领子都被你打歪了。" : "";
     $("battle-reply").textContent = remark ? `灭霸：「${remark}」` : "";
     $("battle-place").textContent = foe.place; $("enemy-name").textContent = foe.title;
-    const returnTo = state.place === "canal" && canalView ? "废渠" : "山河图";
+    const returnTo = sceneOpen ? World.places[state.place].name : "山河图";
     $("leave-battle").textContent = "← 回" + returnTo;
     $("enemy-meter-label").textContent = b.id === "thor" ? "架势" : "外壳";
     $("furnace-art").hidden = b.id !== "furnace"; $("round-number").textContent = `第 ${b.round} 回合`;
@@ -460,25 +483,27 @@
     }
     announce(`${World.places[id].name}。${$("place-context").textContent}。${$("visitors").textContent}`);
   }
-  function showCanal(point = null) {
-    if (crossing || state.place !== "canal") return;
-    const openingScene = $("canal-scene").hidden;
-    canalView = true;
-    canalPoint = point;
+  function showLocalScene(point = null) {
+    const place = state.place;
+    if (crossing || selected !== place || !localScenes[place]) return;
+    const openingScene = $(place + "-scene").hidden;
+    sceneOpen = true;
+    scenePoint = point;
     renderAtlas();
     $("local-sheet").scrollTop = 0;
-    if (openingScene) revealCanal();
-    else if (point) enterScene($("local-actions"));
-    if (point && matchMedia("(max-width: 48rem)").matches) {
+    if (openingScene) revealLocalScene();
+    else if (point) enterScene($("market-panel").hidden ? $("local-actions") : $("market-panel"));
+    if (point && !fullAtlas.matches) {
       $("place-name").focus({ preventScroll: true });
       $("local-sheet").scrollIntoView({ block: "start" });
     }
-    announce(point ? canalPoints[point].name : "进入废渠。");
+    announce(point ? localScenes[place].points[point].name : `进入${World.places[place].name}。`);
   }
-  function revealCanal() {
-    const scene = $("canal-scene");
+  function revealLocalScene() {
+    const place = state.place;
+    const scene = $(place + "-scene");
     enterScene(scene);
-    $("canal-points").focus({ preventScroll: true });
+    $(place + "-points").focus({ preventScroll: true });
     if (!fullAtlas.matches) scene.scrollIntoView({ block: "start" });
   }
   function placeMarker(board, key, id, name, emblem, x, y) {
@@ -498,20 +523,22 @@
     const pin = placeMarker("atlas-map", "place", id, place.name, id, place.x, place.y);
     pin.addEventListener("click", () => selectPlace(id));
   }
-  for (const [id, point] of Object.entries(canalPoints)) {
-    const pin = placeMarker("canal-points", "point", id, point.name, point.emblem, point.x, point.y);
-    pin.addEventListener("click", () => { if (!checkForNewerSave()) showCanal(id); });
+  for (const [place, scene] of Object.entries(localScenes)) {
+    for (const [id, point] of Object.entries(scene.points)) {
+      const pin = placeMarker(place + "-points", "point", id, point.name, point.emblem, point.x, point.y);
+      pin.addEventListener("click", () => { if (!checkForNewerSave()) showLocalScene(id); });
+    }
+    $(place + "-scene").querySelector(".scene-back").addEventListener("click", () => {
+      if (crossing || checkForNewerSave()) return;
+      sceneOpen = false;
+      scenePoint = null;
+      renderAtlas();
+      $("local-sheet").scrollTop = 0;
+      enterScene($("atlas-map"));
+      $("atlas-map").querySelector(`[data-place="${place}"]`).focus({ preventScroll: true });
+      announce("回到青瓦郡山河图。");
+    });
   }
-  $("scene-back").addEventListener("click", () => {
-    if (crossing || checkForNewerSave()) return;
-    canalView = false;
-    canalPoint = null;
-    renderAtlas();
-    $("local-sheet").scrollTop = 0;
-    enterScene($("atlas-map"));
-    $("atlas-map").querySelector('[data-place="canal"]').focus({ preventScroll: true });
-    announce("回到青瓦郡山河图。");
-  });
   const signed = value => value > 0 ? "+" + value : value < 0 ? "−" + Math.abs(value) : "0";
   // Positions are percentages of the portrait, aligned to the seated figure.
   const trialPoints = [[50.5, 63], [50.5, 42], [50, 17.5], [43, 73]];
@@ -760,24 +787,29 @@
     trial = null;
     delete trialDialog.dataset.phase;
   });
-  $("local-actions").addEventListener("click", e => {
-    const button = e.target.closest("button"); if (!button || crossing || checkForNewerSave()) return;
+  $("local-sheet").addEventListener("click", e => {
+    const button = e.target.closest("button[data-action]");
+    if (!button || button.disabled || crossing || checkForNewerSave()) return;
     const id = button.dataset.action;
     if (id === "readRain") { openShelter(); return; }
     if (id === "advance") { openTrial(); return; }
     if (id === "cancel") { selectPlace(state.place); return; }
-    if (id === "openCanal" || id === "clearCanalPoint") {
-      showCanal();
-      if (id === "clearCanalPoint") $("place-name").focus({ preventScroll: true });
+    if (id === "openLocalScene" || id === "clearScenePoint") {
+      showLocalScene();
+      if (id === "clearScenePoint") {
+        if (state.place === "town" && !fullAtlas.matches) revealLocalScene();
+        else $("place-name").focus({ preventScroll: true });
+      }
       return;
     }
+    if (id === "marketBag") { openLedger("bag", "gear", "body"); return; }
     const before = state.deed;
     if (!(id === "travel" ? World.travel(state, selected) : World.act(state, id))) return;
     selected = state.place; save();
     function arrive() {
       if (id === "travel") {
-        canalView = state.place === "canal";
-        canalPoint = null;
+        sceneOpen = Object.hasOwn(localScenes, state.place);
+        scenePoint = null;
       }
       render();
       if (state.battle) {
@@ -787,9 +819,9 @@
       if (before === "pending" && state.deed === "taken") $("latest").textContent += " 第五天已交割，买家接管了灭家的田。";
       if (id === "travel") $("local-sheet").scrollTop = 0;
       announce($("latest").textContent);
-      if (id === "travel" && canalView) { revealCanal(); return; }
+      if (id === "travel" && sceneOpen) { revealLocalScene(); return; }
       enterScene($("latest"));
-      focusAction("local-actions", id, "latest");
+      focusAction("local-sheet", id === "buyJacket" && scenePoint === "rocket" ? "marketBag" : id, "latest");
     }
     if (id === "travel") {
       const marker = $("traveler"), dest = World.places[selected];
@@ -1042,8 +1074,125 @@
     if (effects.length) column.append(effectList(effects));
     return column;
   }
+  function marketButton(id, text, enabled, label = text) {
+    const button = el("button", text, "market-button");
+    button.type = "button";
+    button.dataset.action = id;
+    button.disabled = !enabled;
+    button.setAttribute("aria-label", label);
+    return button;
+  }
+  function marketGearComparison(worn) {
+    const current = Encounters.attributes(state);
+    const next = worn === "jacket" ? null : Encounters.attributes(state, { ...state.equipped, body: "jacket" });
+    const table = el("table", undefined, "market-compare");
+    const heading = table.createTHead().insertRow();
+    for (const label of next ? ["属性", "当前", "换上校服"] : ["属性", "当前"]) {
+      const cell = el("th", label);
+      cell.scope = "col";
+      heading.append(cell);
+    }
+    const body = table.createTBody();
+    for (const [key, title] of gearStats) {
+      const row = body.insertRow();
+      const label = el("th", title);
+      label.scope = "row";
+      row.append(label);
+      row.insertCell().textContent = current[key].toLocaleString("zh-CN");
+      if (next) {
+        const value = row.insertCell();
+        const delta = next[key] - current[key];
+        value.textContent = next[key].toLocaleString("zh-CN");
+        if (delta) value.append(el("small", signed(delta), delta > 0 ? "gear-increase" : "gear-decrease"));
+      }
+    }
+    return table;
+  }
+  function renderMarket(point, actions) {
+    const panel = $("market-panel");
+    const compareWasOpen = Boolean($("market-jacket")?.open);
+    panel.hidden = !point;
+    panel.replaceChildren();
+    if (!point) return actions;
+    const count = id => state.inventory[id] || 0;
+    const prices = World.marketPrices;
+    const order = id => actions.find(a => a.id === id);
+
+    if (point === "tea") {
+      const today = World.places[World.locationOf("stark", state.day, state)].name;
+      const tomorrow = World.places[World.locationOf("stark", state.day + 1, state)].name;
+      const lead = tomorrow === today ? `钢铁侠今明两日都在${today}。` : `钢铁侠今日在${today}，明日去${tomorrow}。`;
+      panel.append(el("h3", "今日茶讯"), el("p", lead, "market-note"));
+      if (state.discoveries.includes("bridgeTea")) {
+        panel.append(el("p", "那壶送错的茶已经送回渡口。", "market-note"));
+      } else if (!order("bridgeTea")) {
+        panel.append(el("p", `茶摊逢偶数日出摊，下次是第 ${state.day + 1} 日。`, "market-note"));
+      }
+      return actions;
+    }
+
+    const stock = el("dl", undefined, "market-stock");
+    const balances = [["灵石", state.stones]];
+    if (point === "pharmacy") balances.push(["引气草", count("herb")], ["回气丸", count("pill")]);
+    for (const [name, amount] of balances) {
+      const item = el("div");
+      item.append(el("dt", name), el("dd", amount.toLocaleString("zh-CN")));
+      stock.append(item);
+    }
+    panel.append(stock);
+
+    if (point === "pharmacy") {
+      for (const [id, item, name, label, price, unavailable] of [
+        ["sell", "herb", "卖 1 株", "卖 1 株引气草", `得 ${prices.herb} 灵石 / 株`, "背包里没有引气草"],
+        ["buyPill", "pill", "买 1 枚", "买 1 枚回气丸", `付 ${prices.pill} 灵石 / 枚`, "灵石不足"],
+      ]) {
+        const row = el("div", undefined, "market-row");
+        const goods = el("div");
+        goods.append(el("strong", World.items[item][0]), el("small", price));
+        const trade = order(id);
+        if (trade?.disabled) goods.append(el("small", unavailable, "market-unavailable"));
+        else if (item === "pill") goods.append(el("small", `战斗中恢复 ${Encounters.pill.recovery} 灵力`));
+        row.append(goods, marketButton(id, name, trade && !trade.disabled, label));
+        panel.append(row);
+      }
+      return actions.filter(a => a.id !== "sell" && a.id !== "buyPill");
+    }
+
+    const stall = World.rocketStall(state);
+    const where = World.places[stall.where].name;
+    const schedule = stall.open ? "火箭今日出摊。"
+      : stall.day ? `火箭今日在${where}，预计第 ${stall.day} 日再出摊。`
+      : `火箭在${where}帮忙，等那边的事办完再来看摊。`;
+    panel.append(el("p", schedule, "market-note"));
+
+    const owned = count("jacket") > 0;
+    const worn = state.equipped.body;
+    const jacket = el("details", undefined, "market-item");
+    jacket.id = "market-jacket";
+    jacket.open = compareWasOpen;
+    const summary = el("summary");
+    const item = el("span", undefined, "market-item-caption");
+    item.append(el("strong", World.items.jacket[0]), qualityMark("jacket"),
+      el("small", worn === "jacket" ? "已穿戴" : "查看换装对比"));
+    const price = el("span", owned ? "已购入" : `${prices.jacket} 灵石`, "market-item-price");
+    summary.append(itemArt("jacket"), item, price);
+    jacket.append(summary, el("p", `当前身体装备 · ${artifactName(worn)}`, "market-note"), marketGearComparison(worn));
+    panel.append(jacket);
+
+    const footer = el("div", undefined, "market-item-footer");
+    if (owned) {
+      if (worn !== "jacket") footer.append(marketButton("marketBag", "去背包装备校服", true));
+    } else {
+      const buy = order("buyJacket");
+      if (buy?.disabled) footer.append(el("small", "灵石不足", "market-unavailable"));
+      if (!stall.open) footer.append(el("small", "摊主不在", "market-unavailable"));
+      footer.append(marketButton("buyJacket", "购入校服", buy && !buy.disabled));
+    }
+    if (footer.childElementCount) panel.append(footer);
+    return actions.filter(a => a.id !== "buyJacket");
+  }
   function itemNote(id) {
-    if (id === "herb" && !World.breakthrough(state)) return "在青瓦镇可换 2 灵石，也能用来还火箭的人情。";
+    if (id === "herb" && !World.breakthrough(state)) return `在青瓦镇可换 ${World.marketPrices.herb} 灵石，也能用来还火箭的人情。`;
     if (id === "witness" || id === "record") {
       const active = state.deed === "pending" || state.deed === "taken";
       const next = active ? "带齐水脚收条和地册拓片，可到学宫处理田契。" : "田契争端已办结。";
@@ -1255,14 +1404,14 @@
   $("explorer-card").addEventListener("click", () => openLedger("character"));
   function locateTask(task) {
     if (crossing) return;
-    if (task.step.place === "canal" && state.place === "canal") {
-      canalView = true;
-      canalPoint = pointForAction(task.step.action) || null;
+    if (task.step.place === state.place && localScenes[state.place]) {
+      sceneOpen = true;
+      scenePoint = pointForAction(state.place, task.step.action) || null;
     }
     selectPlace(task.step.place);
     const id = selected !== state.place ? "travel" : task.step.day > state.day ? "wait" : task.step.action;
-    focusAction("local-actions", id, "place-name");
-    $("local-actions").querySelector(`[data-action="${id}"]`)?.scrollIntoView({ block: "nearest" });
+    focusAction("local-sheet", id, "place-name");
+    $("local-sheet").querySelector(`[data-action="${id}"]`)?.scrollIntoView({ block: "nearest" });
   }
   $("quest-locate").addEventListener("click", () => {
     if (crossing || checkForNewerSave()) return;
