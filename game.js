@@ -816,12 +816,19 @@
   // Cells are in reading order in the 3 × 3 equipment atlas.
   const equipmentArt = ["shoes", "jacket", "trousers", "cap", "tallyBand", "buckle", "reedBell", "lid", "seal"];
   const gearStats = [["maxHealth", "体力上限"], ["attack", "攻击"], ["defense", "防御"], ["speed", "身法"]];
+  function qualityMark(id) {
+    const { quality } = Encounters.gear[id];
+    const mark = el("span", Encounters.qualities[quality], "equipment-quality");
+    mark.dataset.quality = quality;
+    return mark;
+  }
   function itemArt(id) {
     const art = el("span", undefined, "item-art");
     const cell = equipmentArt.indexOf(id);
     art.setAttribute("aria-hidden", "true");
     if (cell === -1) art.classList.add("item-art-empty");
     else art.style.backgroundPosition = `${cell % 3 * 50}% ${Math.floor(cell / 3) * 50}%`;
+    if (id) art.dataset.quality = Encounters.gear[id].quality;
     return art;
   }
   const ownedItems = category => bagCategories[category].ids.filter(id => state.inventory[id] > 0);
@@ -903,6 +910,7 @@
       btn.toggleAttribute("data-worn", !!worn);
       const caption = el("span");
       caption.append(el("small", name), el("strong", worn ? artifactName(worn) : "空槽"));
+      if (worn) caption.append(qualityMark(worn));
       btn.append(itemArt(worn), caption);
       rack.append(btn);
     }
@@ -923,6 +931,7 @@
     const heading = el("div", undefined, "gear-heading");
     const caption = el("div");
     caption.append(el("p", label, "field-label"), el("strong", artifactName(id), "gear-name"));
+    if (id) caption.append(qualityMark(id));
     heading.append(itemArt(id), caption);
     const stats = Encounters.attributes(state, loadout);
     const current = Encounters.attributes(state);
@@ -990,6 +999,7 @@
       button.setAttribute("aria-controls", "pack-detail");
       const label = el("div", undefined, "pack-item-label");
       label.append(el("strong", World.items[id][0]));
+      if (bagCategory === "gear") label.append(qualityMark(id));
       if (Object.values(state.equipped).includes(id)) label.append(el("small", "已穿戴"));
       button.toggleAttribute("data-gear", bagCategory === "gear");
       if (bagCategory === "gear") button.append(itemArt(id));

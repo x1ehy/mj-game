@@ -189,18 +189,43 @@ body[data-crossing] :is(.binding, #atlas-view, #battle-view) { pointer-events: n
   border: 1px solid #b8ac8f; background: #eee1c5 url("art/items/equipment-atlas.webp") 0 0 / 300% 300% no-repeat;
 }
 .item-art-empty { background: #efe9da; border-style: dashed; }
+[data-quality="common"] { --quality-paper: #fff; --quality-ink: #514c40; --quality-line: #b3aa96; }
+[data-quality="fine"] { --quality-paper: #e6eef7; --quality-ink: #254e77; --quality-line: #7698c0; }
+[data-quality="superior"] { --quality-paper: #f0e5f5; --quality-ink: #673676; --quality-line: #ad82bd; }
+[data-quality="immortal"] { --quality-paper: #f9edc8; --quality-ink: #654405; --quality-line: #b18a3f; }
+[data-quality="legendary"] { --quality-paper: #f9e2de; --quality-ink: #8c2926; --quality-line: #c87871; }
+[data-quality="secret"] {
+  --quality-paper: linear-gradient(100deg, #f5dbda, #f9edc6, #dceced, #e9ddf4);
+  --quality-ink: #502d5b;
+  --quality-line: #a787b2;
+}
+.equipment-quality {
+  display: inline-block; vertical-align: .08em; white-space: nowrap;
+  padding: .04rem .28rem; border: 1px solid var(--quality-line);
+  background: var(--quality-paper); color: var(--quality-ink);
+  font: 700 .7rem/1.4 var(--font-ui);
+}
+.item-art[data-quality] { border-color: var(--quality-line); }
+.gear-heading .equipment-quality { margin-block-start: .15rem; }
 .slot-entry { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .45rem; align-items: center; min-height: 3.3rem; }
 .slot-entry .item-art { width: 2rem; }
 .slot-entry:not([data-worn]) strong { color: var(--muted); font-weight: 400; }
 .pack-item[data-gear] { grid-template-columns: auto minmax(0, 1fr) auto; }
 .pack-item-label { min-width: 0; }
 .pack-item-label small { display: block; text-align: start; }
+.pack-item[data-gear] .pack-item-label > strong { display: block; }
+.pack-item[data-gear] .pack-item-label small { display: inline-block; margin-inline-start: .25rem; }
 .pack-item .pack-quantity { align-self: start; }
 .gear-heading { display: flex; gap: .55rem; align-items: flex-start; margin-block-end: .45rem; }
 .gear-heading .item-art { width: clamp(2.55rem, 7vw, 3.6rem); align-self: flex-start; }
 .gear-heading .gear-name { margin: 0; }
 .gear-heading small { display: block; font-size: .78rem; margin-block-start: .15rem; }
 .gear-preview:has(.gear-column + .gear-column) .gear-heading { min-height: 5rem; }
+@supports (grid-template-rows: subgrid) {
+  .gear-preview { grid-template-rows: auto auto auto; }
+  .gear-column { display: grid; grid-row: 1 / span 3; grid-template-rows: subgrid; }
+  .gear-preview:has(.gear-column + .gear-column) :is(.gear-heading, .gear-name) { min-height: 0; }
+}
 .place-vignette {
   height: clamp(3.3rem, 5.2vh, 4.3rem); border-block: 1px solid #a29374; margin: .45rem 0 .55rem;
   background: #d4c4a2 url("art/locations/qingwa-atlas.webp") 10% 75% / 250% auto no-repeat;

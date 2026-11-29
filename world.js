@@ -175,6 +175,7 @@ const World = ((combat, water, rain) => {
     return next && { ...next, name: realmNames[next.target] };
   }
   function gain(s, id, count = 1) { s.inventory[id] = (s.inventory[id] || 0) + count; }
+  function qualityReward(id) { return `${items[id][0]}（${combat.qualities[combat.gear[id].quality]}）`; }
   function relation(s, id) {
     if (id === "elder") return s.deed === "owned" ? "愿替你引荐" : s.deed === "leased" ? "与你合耕" : "同乡";
     if (id === "rocket" && s.waterCase?.outcome === "franchise") return "包闸合约的保人";
@@ -349,7 +350,7 @@ const World = ((combat, water, rain) => {
     }
     localOrders[s.place]?.(s, add);
     const inspection = s.place === "canal" && s.waterCase?.outcome;
-    const thorPrize = s.inventory.buckle ? "" : "首次胜利掉落雷纹铁扣。";
+    const thorPrize = s.inventory.buckle ? "" : `首次胜利掉落${qualityReward("buckle")}。`;
     const foe = inspection ? "thor" : places[s.place].encounter;
     if (foe && (inspection || !s.cleared[foe])) add("fight", combat.foes[foe].challenge, inspection ? "免费切磋，可重复挑战。" + thorPrize : "指令回合战，可中途撤走。", () => { s.battle = combat.start(foe, s); });
     if (s.place === "canal" && !inspection) add("spar", "上试锤台单挑托尔", "切磋不耗郡历。双方各选一招，按优先度与身法交手。" + thorPrize, () => { s.battle = combat.start("thor", s); });
@@ -379,11 +380,11 @@ const World = ((combat, water, rain) => {
   }
   function victoryReport(id, firstWin = false) {
     if (id === "thor") return firstWin
-      ? "托尔把验收章砸在一截废铁上。雷纹铁扣已收入背包，装备后攻击 +700。"
+      ? `托尔把验收章砸在一截废铁上。${qualityReward("buckle")}已收入背包，装备后攻击 +700。`
       : "托尔在验收单上盖了个锤印。回到废渠，可换件装备再来切磋。";
     return id === "sluice"
-      ? "功德水表停摆。你拾到分水令，开渠后灵谷增产。学宫送来一张修闸账单，明日到灭家村开听。"
-      : "考勤丹炉散了架。裂纹炉盖已收入背包，可装备挡伤。";
+      ? `功德水表停摆。你拾到${qualityReward("seal")}，开渠后灵谷增产。学宫送来一张修闸账单，明日到灭家村开听。`
+      : `考勤丹炉散了架。${qualityReward("lid")}已收入背包，可装备挡伤。`;
   }
   function fight(s, action, motions) {
     const b = s.battle;

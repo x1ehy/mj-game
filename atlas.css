@@ -169,7 +169,7 @@ dialog::backdrop { background: rgb(23 31 25 / .6); }
 }
 .pack-item[aria-pressed="true"] { background: var(--paper); border-inline-start-color: var(--bronze); }
 .pack-item:hover, .pack-category:hover { border-color: var(--bronze); }
-.pack-item span { color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; max-width: 5rem; text-align: end; }
+.pack-item .pack-quantity { color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; max-width: 5rem; text-align: end; }
 .pack-item small { grid-column: 1 / -1; color: var(--bronze); font-size: .78rem; }
 .pack-detail { min-width: 0; border-inline-start: 1px solid var(--line); padding-inline-start: 1.25rem; }
 #ledger-content .pack-detail h3 { margin: 0; font: 700 1.45rem/1.35 var(--font-title); }
