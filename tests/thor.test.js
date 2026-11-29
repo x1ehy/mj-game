@@ -21,8 +21,8 @@ test("both artifacts win using only visible tells; Thor's first win pays once an
     for (const seed of [1, 7, 42, 808, 67304]) {
       const s = inspection(equipped);
       s.battle.duel = { move: "jab", seed };
-      while (!s.battle.outcome && s.battle.round < 20) {
-        const choices = C.forecast(s.battle, s).warning ? ["brace", "tide", "snap", "hit"] : ["counter", "hit"];
+      while (!s.battle.outcome && s.battle.round < 30) {
+        const choices = C.forecast(s.battle, s).warning ? ["brace", "tide", "snap", "hit"] : ["counter", "stance", "hit"];
         const moves = C.commands(s.battle, s);
         play(s, choices.find(id => moves.some(move => move.id === id && !move.disabled)));
       }
@@ -57,9 +57,9 @@ test("new equipment applies the same bonuses in previews, initiative and resolve
   Object.assign(s.inventory, { shoes: 1, jacket: 1, buckle: 1 });
   assert.equal(C.attributes(s, "shoes").speed, 320);
   for (const [id, damage, loss, first] of [
-    ["shoes", 2000, 2000, "灭霸"],
-    ["jacket", 2000, 1400, "雷神托尔"],
-    ["buckle", 2700, 2000, "雷神托尔"],
+    ["shoes", 2000, 2300, "灭霸"],
+    ["jacket", 2000, 1700, "雷神托尔"],
+    ["buckle", 2700, 2300, "雷神托尔"],
   ]) {
     play(s, "leave");
     for (const worn of Object.values(s.equipped).filter(Boolean)) assert.ok(W.equip(s, worn));
@@ -69,7 +69,7 @@ test("new equipment applies the same bonuses in previews, initiative and resolve
     assert.equal(W.equip(s, id), false);
     assert.match(C.commands(s.battle, s)[0].desc, new RegExp(String(damage)));
     play(s, "hit");
-    assert.equal(s.battle.armor, 16000 - damage);
+    assert.equal(s.battle.armor, 18_000 - damage);
     assert.equal(s.battle.health, 10000 - loss);
     assert.ok(s.battle.turns[0].text.startsWith(first + "先手"));
   }
@@ -114,7 +114,7 @@ test("ordinary plans share a public forecast and commands; charge occupies a tur
   play(s, "tide"); play(resumed, "tide");
   assert.deepEqual(resumed, s);
   assert.equal(s.battle.health, 10000);
-  assert.equal(s.battle.armor, 10000);
+  assert.equal(s.battle.armor, 12_000);
   assert.equal(s.battle.spirit, 1);
 });
 
@@ -126,16 +126,16 @@ test("speed breaks priority ties; a faster knockout cancels the other move and i
   assert.equal(s.battle.outcome, "defeat");
   assert.match(s.battle.turns[0].text, /托尔先手.*防御抵去 1200/);
   assert.equal(s.battle.spirit, 2);
-  assert.equal(s.battle.armor, 16000);
+  assert.equal(s.battle.armor, 18_000);
   s.realm = "middle";
   play(s, "retry");
   s.battle.duel.move = "jab";
   play(s, "hit");
-  assert.equal(s.battle.health, 23200);
-  assert.equal(s.battle.armor, 11000);
+  assert.equal(s.battle.health, 22_900);
+  assert.equal(s.battle.armor, 13_000);
   assert.match(s.battle.turns[0].text, /灭霸先手.*抢步出拳.*短柄试探/);
   s.battle.duel.move = "jab"; s.battle.armor = 5000;
-  play(s, "hit"); assert.equal(s.battle.health, 23200);
+  play(s, "hit"); assert.equal(s.battle.health, 22_900);
   assert.equal(s.battle.outcome, "victory");
 });
 
@@ -151,12 +151,12 @@ test("priority, cooldowns, physical counters and the single-use guard resolve at
   assert.equal(JSON.stringify(s), snapshot);
   s.battle.duel.move = "sweep";
   play(s, "stance");
-  assert.equal(s.battle.health, 8000); assert.equal(s.battle.armor, 14000);
+  assert.equal(s.battle.health, 7700); assert.equal(s.battle.armor, 16_000);
   assert.equal(W.fight(s, "snap"), false);
   s.battle.duel.move = "recover"; play(s, "hit");
-  assert.equal(s.battle.armor, 10000);
+  assert.equal(s.battle.armor, 12_000);
   s.battle.duel.move = "sweep"; play(s, "snap");
-  assert.equal(s.battle.health, 4000);
+  assert.equal(s.battle.health, 3400);
   const lid = inspection("lid"); lid.battle.duel.move = "slam";
   play(lid, "brace"); assert.ok(lid.battle.counterReady);
   assert.ok(lid.battle.shield);
@@ -167,7 +167,7 @@ test("priority, cooldowns, physical counters and the single-use guard resolve at
   assert.equal(W.fight(lid, "counter"), false);
   lid.battle.duel.move = "slam"; play(lid, "brace");
   lid.battle.duel.move = "recover"; play(lid, "counter");
-  assert.equal(lid.battle.armor, 8000);
+  assert.equal(lid.battle.armor, 10_000);
 });
 
 test("old saves scale once and finish the already telegraphed inspection", () => {
@@ -181,7 +181,7 @@ test("old saves scale once and finish the already telegraphed inspection", () =>
   assert.equal(s.battle.health, 6000); assert.equal(s.battle.armor, 8000);
   assert.equal(C.forecast(s.battle, s).title, "贴地横锤");
   play(s, "tide");
-  assert.equal(s.battle.health, 2000); assert.equal(s.battle.armor, 4000);
+  assert.equal(s.battle.health, 1700); assert.equal(s.battle.armor, 4000);
 });
 test("a pre-update furnace battle resumes without cooldown fields", () => {
   const s = W.fresh(); s.place="academy"; assert.ok(W.act(s, "fight"));
@@ -212,7 +212,7 @@ test("artifacts scale with the wearer's realm in preview and in combat", () => {
   s.battle.duel.move = "slam";
   assert.match(C.artifactEffects("seal", s)[0].desc, /4000/);
   play(s, "tide");
-  assert.equal(s.battle.armor, 7000);
+  assert.equal(s.battle.armor, 9000);
   s.equipped.weapon = "lid";
   s.battle = C.start("thor", s);
   s.battle.duel.move = "slam";
@@ -233,8 +233,8 @@ test("round animation receives actual action order, damage and knockouts without
   play(immediate, "tide");
   assert.deepEqual(s, immediate);
   assert.deepEqual(motions.map(({ side, cue, impact }) => [side, cue, impact]), [
-    ["foe", "attack", { stat: "health", value: 8000, amount: 2000 }],
-    ["hero", "tide", { stat: "armor", value: 12000, amount: 4000 }],
+    ["foe", "attack", { stat: "health", value: 7700, amount: 2300 }],
+    ["hero", "tide", { stat: "armor", value: 14_000, amount: 4000 }],
   ]);
   s.battle.duel.move = "slam";
   s.battle.armor = 2000;

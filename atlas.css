@@ -111,7 +111,15 @@ dialog::backdrop { background: rgb(23 31 25 / .6); }
 .cultivation { padding-top: .65rem; }
 .cultivation h4 { margin: 0 0 .4rem; font-size: .9rem; }
 .cultivation-row { margin-top: .45rem; }
-.cultivation-row p { display: flex; justify-content: space-between; gap: .5rem; font-size: .84rem; }
+.cultivation-caption { display: flex; justify-content: space-between; gap: .5rem; font-size: .84rem; }
+.cultivation-link {
+  display: block; width: 100%; min-height: 2.75rem; padding: .26rem .45rem;
+  border: 1px solid var(--control-line); background: var(--panel); color: var(--ink);
+  font: inherit; cursor: pointer;
+}
+.cultivation-link .cultivation-caption > span { color: var(--bronze); font-weight: 700; }
+.cultivation-link .cultivation-caption > span::after { content: " ›"; }
+.cultivation-link:hover { border-color: var(--bronze); background: var(--bronze-pale); }
 .cultivation-row strong { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .cultivation-row progress { display: block; width: 100%; height: .35rem; margin-top: .24rem; appearance: none; border: 0; background: var(--line); }
 .cultivation-row progress::-webkit-progress-bar { background: var(--line); }

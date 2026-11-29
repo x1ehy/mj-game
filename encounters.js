@@ -5,7 +5,7 @@ const Encounters = (() => {
     thor: {
       title: "雷神托尔", place: "废渠试锤台", caseTitle: "废渠试锤台",
       intro: "托尔把验收牌翻到背面：「切磋记这里。上回把胜负盖在了报销栏。」",
-      armor: 16_000, attack: 3200, defense: 1000, speed: 300, challenge: "陪雷神验闸", hit: "抢步出拳", victory: "托尔收锤认输",
+      armor: 18_000, attack: 3500, defense: 1000, speed: 300, challenge: "陪雷神验闸", hit: "抢步出拳", victory: "托尔收锤认输",
       // A saved encounter from before the duel update finishes its original sequence.
       moves: [
         { title: "蓄雷重锤", power: 4000, charged: true, heavy: true, hint: "可打断，或架盖接锤。" },

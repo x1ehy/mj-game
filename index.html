@@ -13,12 +13,14 @@
   <link rel="stylesheet" href="exploration.css">
   <link rel="stylesheet" href="battle-visuals.css">
   <link rel="stylesheet" href="start.css">
+  <link rel="stylesheet" href="cultivation.css">
   <script src="encounters.js" defer></script>
   <script src="water-case.js" defer></script>
   <script src="first-rain.js" defer></script>
   <script src="world.js" defer></script>
   <script src="quests.js" defer></script>
   <script src="save-slots.js" defer></script>
+  <script src="cultivation-trial.js" defer></script>
   <script src="game.js" defer></script>
 </head>
 <body>
@@ -84,7 +86,7 @@
         <h1>青瓦郡山河图</h1>
         <p id="world-premise">天门闭了三十年。仙盟重划灵脉，灭家的田要在第五日交割。</p>
       </div>
-      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.2.0</small></div>
+      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.3.0</small></div>
     </header>
     <section class="atlas-dispatch" aria-label="追踪任务">
       <div class="quest-heading"><span class="field-label">追踪任务</span><span id="quest-deadline"></span></div>
@@ -239,6 +241,56 @@
         <button type="button" id="story-prev">上一句</button>
         <button type="button" id="story-next">继续 <span aria-hidden="true">→</span></button>
       </footer>
+    </div>
+  </dialog>
+  <dialog id="trial-dialog" aria-labelledby="trial-title">
+    <div class="trial-shell">
+      <header class="trial-head">
+        <div><p class="trial-kicker">引气过脉</p><h2 id="trial-title" tabindex="-1"></h2></div>
+        <button class="text-button" id="trial-close" type="button">退出修炼</button>
+      </header>
+      <div class="trial-stage">
+        <div class="trial-canvas" id="trial-canvas">
+          <div class="trial-art" aria-hidden="true"></div>
+          <div id="trial-path" class="trial-path" aria-hidden="true"></div>
+          <div id="trial-stars" class="trial-stars" role="list" aria-label="境界星图"></div>
+          <div class="trial-fan-link" id="trial-fan-link" aria-hidden="true"></div>
+          <div class="trial-actions" id="trial-actions" role="group" aria-label="为当前穴位施展调息招式">
+            <button type="button" data-technique="gather" aria-keyshortcuts="1"><strong>聚气</strong><span></span></button>
+            <button type="button" data-technique="steady" aria-keyshortcuts="2"><strong>平息</strong><span></span></button>
+            <button type="button" data-technique="release" aria-keyshortcuts="3"><strong>散气</strong><span></span></button>
+          </div>
+          <span id="trial-spark" class="trial-spark" aria-hidden="true"></span>
+        </div>
+        <div class="trial-reading" id="trial-reading">
+          <strong id="trial-qi"></strong><span id="trial-wave"></span>
+          <div class="trial-meter" id="trial-meter" aria-hidden="true"><span class="trial-safe"></span><i></i></div>
+        </div>
+      </div>
+      <aside class="trial-sidebar">
+        <section id="trial-overview" aria-labelledby="trial-current-realm" hidden>
+          <p class="trial-kicker">当前境界</p>
+          <h3 id="trial-current-realm"></h3>
+          <dl class="trial-gains" id="trial-progress"></dl>
+          <p class="trial-status" id="trial-overview-note"></p>
+          <button type="button" class="trial-primary" id="trial-enter" hidden>开始突破</button>
+        </section>
+        <section id="trial-play" aria-label="经脉预览">
+          <h3>经脉预览</h3>
+          <ol class="trial-route" id="trial-route" aria-label="各关的气息变化与安全区间"></ol>
+          <p id="trial-rules" class="trial-rules"></p>
+          <p id="trial-status" class="trial-status" role="status"></p>
+          <button type="button" class="trial-primary" id="trial-retry" hidden>重新调息</button>
+        </section>
+        <section class="trial-after" id="trial-after" hidden aria-label="突破结果">
+          <p class="trial-reveal" id="trial-reveal" aria-live="polite">沿经脉引气入丹田</p>
+          <div id="trial-result" hidden>
+            <h3 id="trial-realm" tabindex="-1"></h3>
+            <dl class="trial-gains" id="trial-gains"></dl>
+          </div>
+          <button type="button" class="trial-primary" id="trial-finish">跳过动画</button>
+        </section>
+      </aside>
     </div>
   </dialog>
   <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-warning">
