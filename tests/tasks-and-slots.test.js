@@ -67,3 +67,14 @@ test("v3 saves migrate each old slot and preserve an in-progress duel exactly", 
     assert.deepEqual(s.equipped,expected); assert.deepEqual(s.battle,battle);
   }
 });
+
+test("the six equipment qualities are defined, with the current catalog capped at superior", () => {
+  assert.deepEqual(Object.values(C.qualities), ["凡品", "良品", "极品", "仙品", "传说", "隐秘"]);
+  const available = new Set();
+  for (const { quality } of Object.values(C.gear)) {
+    assert.ok(Object.hasOwn(C.qualities, quality));
+    available.add(C.qualities[quality]);
+  }
+  assert.deepEqual(available, new Set(["凡品", "良品", "极品"]));
+  assert.match(W.victoryReport("thor", true), /雷纹铁扣（极品）/);
+});

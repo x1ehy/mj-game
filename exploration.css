@@ -2,7 +2,7 @@
 #traveler {
   position: absolute;
   z-index: 2;
-  transform: translate(-50%, -100%) translateY(-1.35rem);
+  transform: translate(-50%, -100%) translateY(-1.6rem);
   pointer-events: none;
 }
 #traveler .hero-avatar {
@@ -13,7 +13,7 @@
 }
 #route-note {
   position: absolute;
-  transform: translate(-50%, 1.25rem);
+  transform: translate(-50%, 2.05rem);
   z-index: 2;
   pointer-events: none;
   white-space: nowrap;
@@ -27,7 +27,7 @@
   height: 3px; border-top: 3px dashed #844536; filter: drop-shadow(0 1px 1px #fff0bf);
 }
 body[data-crossing] :is(.binding, #atlas-view, #battle-view) { pointer-events: none; }
-.command:active:not(:disabled), .pin:active span { translate: 0 1px; }
+.command:active:not(:disabled) { translate: 0 1px; }
 
 @media (min-width: 64rem) and (min-height: 34rem) {
   body { --rail: clamp(20rem, 24vw, 28rem); --edge: clamp(1rem, 1.6vw, 2rem); }
@@ -47,7 +47,9 @@ body[data-crossing] :is(.binding, #atlas-view, #battle-view) { pointer-events: n
     position: absolute; inset: 0 var(--rail) 0 0; overflow: hidden; container-type: size;
     background: #d3c7a8; border: 0;
   }
-  .atlas-map {
+  .canal-scene { position: absolute; inset: 0; }
+  .scene-back { top: var(--edge); right: var(--edge); }
+  .atlas-map, .canal-board {
     position: absolute; width: max(100cqw, 150cqh); height: max(100cqh, 66.6667cqw);
     left: 50%; top: 50%; transform: translate(-50%, -50%);
   }
@@ -67,9 +69,7 @@ body[data-crossing] :is(.binding, #atlas-view, #battle-view) { pointer-events: n
   .almanac { padding: .2rem .95rem; border-color: #748271; }
   .almanac span { color: #ddcca8; font-size: .72rem; }
   .almanac strong { font: bold 1.05rem var(--font-title); margin: 0; }
-  .pin { min-height: 44px; }
-  .pin span { padding: .35rem .9rem; box-shadow: 0 2px 5px #332b1a55; }
-  .pin:hover span { translate: 0 -2px; }
+  .pin-label { padding: .24rem .62rem; box-shadow: 0 2px 5px #332b1a55; }
   #traveler .hero-avatar { width: 2.9rem; }
   .map-column > :is(.deed-sheet,.water-notice) { display: none; }
   .atlas-dispatch {
@@ -135,7 +135,7 @@ body[data-crossing] :is(.binding, #atlas-view, #battle-view) { pointer-events: n
   body:has(#atlas-view:not([hidden])) #ledger { inset-block-start: 0; height: 100dvh; }
 }
 @media (min-width: 64rem) and (max-aspect-ratio: 1/1) {
-  .atlas-map { width: 100%; height: auto; }
+  .atlas-map, .canal-board { width: 100%; height: auto; }
   .atlas-figure { background: #d4c8ac; }
 }
 @media (min-width: 64rem) and (min-height: 34rem) and (prefers-reduced-motion: no-preference) {
@@ -168,7 +168,6 @@ body[data-crossing] :is(.binding, #atlas-view, #battle-view) { pointer-events: n
 }
 .atlas-dispatch button:hover { text-decoration: underline; }
 #quest-locate { font-size: .84rem; line-height: 1.45; }
-.pin[data-quest] span { border-bottom: 3px solid #98542f; }
 .quest-entry { padding: .7rem 0; border-bottom: 1px solid #ccc1a8; }
 .quest-entry > small { display: block; color: #824b36; }
 .quest-entry p { margin: .3rem 0; }
@@ -189,18 +188,44 @@ body[data-crossing] :is(.binding, #atlas-view, #battle-view) { pointer-events: n
   border: 1px solid #b8ac8f; background: #eee1c5 url("art/items/equipment-atlas.webp") 0 0 / 300% 300% no-repeat;
 }
 .item-art-empty { background: #efe9da; border-style: dashed; }
+.item-art[data-sheet="canal"] { background-image: url("art/items/canal-gear.webp"); background-size: 200% 100%; }
+[data-quality="common"] { --quality-paper: #fff; --quality-ink: #514c40; --quality-line: #b3aa96; }
+[data-quality="fine"] { --quality-paper: #e6eef7; --quality-ink: #254e77; --quality-line: #7698c0; }
+[data-quality="superior"] { --quality-paper: #f0e5f5; --quality-ink: #673676; --quality-line: #ad82bd; }
+[data-quality="immortal"] { --quality-paper: #f9edc8; --quality-ink: #654405; --quality-line: #b18a3f; }
+[data-quality="legendary"] { --quality-paper: #f9e2de; --quality-ink: #8c2926; --quality-line: #c87871; }
+[data-quality="secret"] {
+  --quality-paper: linear-gradient(100deg, #f5dbda, #f9edc6, #dceced, #e9ddf4);
+  --quality-ink: #502d5b;
+  --quality-line: #a787b2;
+}
+.equipment-quality {
+  display: inline-block; vertical-align: .08em; white-space: nowrap;
+  padding: .04rem .28rem; border: 1px solid var(--quality-line);
+  background: var(--quality-paper); color: var(--quality-ink);
+  font: 700 .7rem/1.4 var(--font-ui);
+}
+.item-art[data-quality] { border-color: var(--quality-line); }
+.gear-heading .equipment-quality { margin-block-start: .15rem; }
 .slot-entry { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .45rem; align-items: center; min-height: 3.3rem; }
 .slot-entry .item-art { width: 2rem; }
 .slot-entry:not([data-worn]) strong { color: var(--muted); font-weight: 400; }
 .pack-item[data-gear] { grid-template-columns: auto minmax(0, 1fr) auto; }
 .pack-item-label { min-width: 0; }
 .pack-item-label small { display: block; text-align: start; }
+.pack-item[data-gear] .pack-item-label > strong { display: block; }
+.pack-item[data-gear] .pack-item-label small { display: inline-block; margin-inline-start: .25rem; }
 .pack-item .pack-quantity { align-self: start; }
 .gear-heading { display: flex; gap: .55rem; align-items: flex-start; margin-block-end: .45rem; }
 .gear-heading .item-art { width: clamp(2.55rem, 7vw, 3.6rem); align-self: flex-start; }
 .gear-heading .gear-name { margin: 0; }
 .gear-heading small { display: block; font-size: .78rem; margin-block-start: .15rem; }
 .gear-preview:has(.gear-column + .gear-column) .gear-heading { min-height: 5rem; }
+@supports (grid-template-rows: subgrid) {
+  .gear-preview { grid-template-rows: auto auto auto; }
+  .gear-column { display: grid; grid-row: 1 / span 3; grid-template-rows: subgrid; }
+  .gear-preview:has(.gear-column + .gear-column) :is(.gear-heading, .gear-name) { min-height: 0; }
+}
 .place-vignette {
   height: clamp(3.3rem, 5.2vh, 4.3rem); border-block: 1px solid #a29374; margin: .45rem 0 .55rem;
   background: #d4c4a2 url("art/locations/qingwa-atlas.webp") 10% 75% / 250% auto no-repeat;

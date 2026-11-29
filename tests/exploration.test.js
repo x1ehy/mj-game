@@ -60,6 +60,52 @@ test("each water verdict gets a distinct discovery and one set of cultivation re
   assert.equal(names.size, 4);
 });
 
+test("gathering can yield common leggings once and always gives the herb", () => {
+  const s = World.fresh();
+  assert.ok(World.travel(s, "canal"));
+  assert.match(World.orders(s).find(o => o.id === "gather").desc, /20%.*渠工绑腿（凡品）/);
+  assert.ok(World.act(s, "gather", () => .2));
+  assert.equal(s.inventory.herb, 1);
+  assert.equal(s.inventory.sluiceLeggings, undefined);
+  assert.ok(World.act(s, "gather", () => .199));
+  assert.equal(s.day, 4);
+  assert.equal(s.inventory.herb, 2);
+  assert.equal(s.inventory.sluiceLeggings, 1);
+  assert.match(s.journal[0].text, /渠工绑腿（凡品）/);
+  assert.equal(Combat.gear.sluiceLeggings.quality, "common");
+  assert.ok(World.equip(s, "sluiceLeggings"));
+  assert.equal(s.equipped.legs, "sluiceLeggings");
+
+  const reloaded = World.resumeSave(JSON.parse(JSON.stringify(s)));
+  assert.ok(World.act(reloaded, "gather", () => assert.fail("already owned")));
+  assert.equal(reloaded.inventory.sluiceLeggings, 1);
+  assert.equal(reloaded.inventory.herb, 3);
+  assert.doesNotMatch(reloaded.journal[0].text, /渠工绑腿/);
+});
+
+test("salvage opens after clearing the sluice and can yield one fine bracelet", () => {
+  const s = World.fresh();
+  assert.equal(World.act(s, "salvageGate"), false);
+  assert.ok(World.travel(s, "canal"));
+  assert.equal(World.act(s, "salvageGate"), false);
+  s.cleared.sluice = true;
+  assert.match(World.orders(s).find(o => o.id === "salvageGate").desc, /15%.*水纹护腕（良品）/);
+  assert.ok(World.act(s, "salvageGate", () => .15));
+  assert.equal(s.stones, 4);
+  assert.equal(s.inventory.waterBracelet, undefined);
+  assert.ok(World.act(s, "salvageGate", () => .149));
+  assert.equal(s.stones, 5);
+  assert.equal(s.day, 4);
+  assert.equal(s.inventory.waterBracelet, 1);
+  assert.match(s.journal[0].text, /水纹护腕（良品）/);
+  assert.equal(Combat.gear.waterBracelet.quality, "fine");
+  assert.ok(World.equip(s, "waterBracelet"));
+  assert.equal(s.equipped.accessory, "waterBracelet");
+  assert.ok(World.act(s, "salvageGate", () => assert.fail("already owned")));
+  assert.equal(s.stones, 6);
+  assert.equal(s.inventory.waterBracelet, 1);
+});
+
 test("v4 middle realm saves retain gear, quest tracking, and an ongoing fight before advancing", () => {
   const old = World.fresh();
   old.realm = "middle";

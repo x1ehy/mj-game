@@ -29,8 +29,10 @@ const World = ((combat, water, rain) => {
     cap: ["丹房护头帽", "学宫库房备着厚毡帽。击败点名的丹炉后可领一顶，防御 +200。"],
     tallyBand: ["点名簿护额", "绑点名簿的旧皮带改成了护额，内衬还垫了半张迟到单。来自丹炉停摆后的学宫窗台。"],
     trousers: ["渡口下田裤", "村口管事缝的厚布裤。修好田埂后可去领，体力上限 +1,200。"],
+    sluiceLeggings: ["渠工绑腿", "粗布被渠水泡得发白。沿废渠采引气草时偶尔能在石缝里找到。"],
     buckle: ["雷纹铁扣", "托尔拿锤子把验收章压在废铁上。首次赢下废渠的切磋可得。"],
     reedBell: ["渡口铜铃坠", "渡工用旧铃铛做的小坠子，摇一下能听见里面的砂。田有着落后，可在灭家村渡口找到。"],
+    waterBracelet: ["水纹护腕", "铜面上刻着一圈细细的水纹。废渠重开后，清理闸脚时偶尔能翻出来。"],
     returnSlip: ["丹房退货单", `可在青瓦镇找火箭换 ${slipValue} 灵石，或在学宫丹房库房换 ${slipPills} 枚${combat.pill.name}。兑过即收回。`],
     pill: [combat.pill.name, `战斗中占用一回合，恢复 ${combat.pill.recovery} 点灵力。青瓦镇药摊售价 ${pillPrice} 灵石。`],
   };
@@ -175,6 +177,7 @@ const World = ((combat, water, rain) => {
     return next && { ...next, name: realmNames[next.target] };
   }
   function gain(s, id, count = 1) { s.inventory[id] = (s.inventory[id] || 0) + count; }
+  function qualityReward(id) { return `${items[id][0]}（${combat.qualities[combat.gear[id].quality]}）`; }
   function relation(s, id) {
     if (id === "elder") return s.deed === "owned" ? "愿替你引荐" : s.deed === "leased" ? "与你合耕" : "同乡";
     if (id === "rocket" && s.waterCase?.outcome === "franchise") return "包闸合约的保人";
@@ -290,8 +293,26 @@ const World = ((combat, water, rain) => {
   }
   function canalOrders(s, add) {
     const herbs = s.waterCase?.outcome === "commons" ? 2 : 1;
-    add("gather", "沿渠采引气草", `得 ${herbs} 株，耗时 1 日。可出售或用于突破。`, () => {
-      gain(s, "herb", herbs); passDay(s); log(s, herbs === 2 ? "轮灌腾出了渠边的药圃。你采到两株引气草，把带籽的那株留给了下家。" : "在闸石底下采到一株引气草。它逆着风弯腰，倒是很好认。");
+    const leggings = "sluiceLeggings", bracelet = "waterBracelet";
+    const gatherChance = 20, salvageChance = 15;
+    const findHint = (id, chance) => s.inventory[id] ? "" : `另有 ${chance}% 概率获得${qualityReward(id)}。`;
+    function findGear(id, chance, random) {
+      if (s.inventory[id] || random() >= chance / 100) return "";
+      gain(s, id);
+      return `拾到${qualityReward(id)}，已放入背包。`;
+    }
+    add("gather", "沿渠采引气草", `得 ${herbs} 株，耗时 1 日。可出售或用于突破。` + findHint(leggings, gatherChance), random => {
+      gain(s, "herb", herbs);
+      const found = findGear(leggings, gatherChance, random);
+      passDay(s);
+      const scene = herbs === 2 ? "轮灌腾出了渠边的药圃。你采到两株引气草，把带籽的那株留给了下家。" : "在闸石底下采到一株引气草。它逆着风弯腰，倒是很好认。";
+      log(s, scene + found);
+    });
+    if (s.cleared.sluice) add("salvageGate", "清理闸脚旧物", "耗时 1 日，得 1 灵石。" + findHint(bracelet, salvageChance), random => {
+      s.stones++;
+      const found = findGear(bracelet, salvageChance, random);
+      passDay(s);
+      log(s, "灭霸扒开闸脚的淤泥，摸到一枚还能花的灵石。" + found);
     });
     if (s.waterCase?.outcome === "warranty") add("flowPractice", "沿铜管引流吐纳", "耗时 1 日，得 2 修为和 1 株引气草。", () => {
       s.xp += 2; gain(s, "herb"); passDay(s); log(s, "按铜管的水音调息一周天，修为增加 2。起身时顺手摘了一株引气草。");
@@ -349,17 +370,17 @@ const World = ((combat, water, rain) => {
     }
     localOrders[s.place]?.(s, add);
     const inspection = s.place === "canal" && s.waterCase?.outcome;
-    const thorPrize = s.inventory.buckle ? "" : "首次胜利掉落雷纹铁扣。";
+    const thorPrize = s.inventory.buckle ? "" : `首次胜利掉落${qualityReward("buckle")}。`;
     const foe = inspection ? "thor" : places[s.place].encounter;
     if (foe && (inspection || !s.cleared[foe])) add("fight", combat.foes[foe].challenge, inspection ? "免费切磋，可重复挑战。" + thorPrize : "指令回合战，可中途撤走。", () => { s.battle = combat.start(foe, s); });
     if (s.place === "canal" && !inspection) add("spar", "上试锤台单挑托尔", "切磋不耗郡历。双方各选一招，按优先度与身法交手。" + thorPrize, () => { s.battle = combat.start("thor", s); });
     dailyOrders(s, add);
     return result;
   }
-  function act(s, id) {
+  function act(s, id, random = Math.random) {
     const order = orders(s).find(x => x.id === id && !x.disabled);
     if (!order) return false;
-    order.run();
+    order.run(random);
     return true;
   }
   function travel(s, to) {
@@ -379,11 +400,11 @@ const World = ((combat, water, rain) => {
   }
   function victoryReport(id, firstWin = false) {
     if (id === "thor") return firstWin
-      ? "托尔把验收章砸在一截废铁上。雷纹铁扣已收入背包，装备后攻击 +700。"
+      ? `托尔把验收章砸在一截废铁上。${qualityReward("buckle")}已收入背包，装备后攻击 +700。`
       : "托尔在验收单上盖了个锤印。回到废渠，可换件装备再来切磋。";
     return id === "sluice"
-      ? "功德水表停摆。你拾到分水令，开渠后灵谷增产。学宫送来一张修闸账单，明日到灭家村开听。"
-      : "考勤丹炉散了架。裂纹炉盖已收入背包，可装备挡伤。";
+      ? `功德水表停摆。你拾到${qualityReward("seal")}，开渠后灵谷增产。学宫送来一张修闸账单，明日到灭家村开听。`
+      : `考勤丹炉散了架。${qualityReward("lid")}已收入背包，可装备挡伤。`;
   }
   function fight(s, action, motions) {
     const b = s.battle;

@@ -10,6 +10,8 @@
   let opening = null;
   let resetTarget = null;
   let selected = state.place;
+  let canalView = false;
+  let canalPoint = null;
   let panel = "";
   let bagCategory = "gear";
   let bagItem = null;
@@ -21,7 +23,19 @@
   let trial = null;
   let trialMotion = null;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const fullAtlas = matchMedia("(min-width: 64rem) and (min-height: 34rem)");
   const trialDialog = $("trial-dialog");
+  const canalPoints = {
+    gate: { name: "闸口", emblem: "canal", x: 49, y: 45, actions: ["rigGate", "gaugeFlow", "inspectGear", "canalFind", "salvageGate"] },
+    herbs: { name: "渠边药圃", emblem: "herbs", x: 18, y: 63, actions: ["gather", "flowPractice"],
+      lore: "引气草贴着石垄长。拨开叶子，还能看见渠工留下的旧物。" },
+    arena: { name: "试锤台", emblem: "arena", x: 80, y: 61, actions: ["spar"],
+      lore: "托尔在石台上试锤。想切磋就上台，打完随时可以回渠边歇脚。" },
+  };
+  function pointForAction(id) {
+    if (id === "fight") return state.waterCase?.outcome ? "arena" : "gate";
+    return Object.keys(canalPoints).find(point => canalPoints[point].actions.includes(id));
+  }
 
   const isCount = n => Number.isSafeInteger(n) && n >= 0;
   function validSave(s) {
@@ -71,6 +85,8 @@
     lastSave = raw;
     saveMessage = persistent ? `已存入槽位 ${activeSlot}` : "进度暂存在此标签页";
     selected = state.place;
+    canalView = state.place === "canal";
+    canalPoint = null;
   }
   function save() {
     if (!activeSlot) return;
@@ -192,6 +208,8 @@
   function renderAtlas() {
     renderTips();
     const here = selected === state.place;
+    const inCanal = here && selected === "canal" && canalView;
+    const point = inCanal && canalPoints[canalPoint];
     const place = World.places[selected];
     const preview = here ? state : structuredClone(state);
     if (!here) World.travel(preview, selected);
@@ -200,6 +218,16 @@
     $("day").textContent = `第 ${state.day} 日`;
     $("map-position").textContent = `灭霸在${World.places[state.place].name}`;
     const quest = Quests.tracked(Quests.list(state), state.trackedQuest);
+    const target = quest?.step;
+    const guidedPoint = target?.place === "canal" && pointForAction(target.action);
+    $("atlas-map").hidden = inCanal;
+    $("canal-scene").hidden = !inCanal;
+    $("atlas-title").textContent = inCanal ? "废渠" : "青瓦郡山河图";
+    $("atlas-view").toggleAttribute("data-canal-view", inCanal);
+    $("canal-points").querySelectorAll("button").forEach(button => {
+      button.toggleAttribute("data-quest", button.dataset.point === guidedPoint);
+      button.setAttribute("aria-pressed", String(button.dataset.point === canalPoint));
+    });
     const origin = World.places[state.place];
     layoutTrail();
     $("traveler").style.left = origin.x + "%";
@@ -215,7 +243,7 @@
     $("hud-cultivation").textContent = `修为 ${state.xp}${nextRealm ? " / " + nextRealm.xp : ""}　灵石 ${state.stones}`;
     $("hud-gear").textContent = `装备 · ${Object.values(state.equipped).filter(Boolean).length} / 6`;
     $("hud-vitals").textContent = `体力上限 ${heroStats.maxHealth.toLocaleString("zh-CN")}　灵力上限 ${heroStats.maxSpirit}`;
-    $("travel-hint").textContent = FirstRain.ferry(state, "village") ? "点灭家村 · 乘索当日回村" : "点地名探路 · 赶路耗一日";
+    $("travel-hint").textContent = inCanal ? "点场景标记查看行动" : FirstRain.ferry(state, "village") ? "点灭家村 · 乘索当日回村" : "点地名探路 · 赶路耗一日";
     document.querySelectorAll("[data-place]").forEach(pin => {
       const id = pin.dataset.place;
       pin.toggleAttribute("data-quest", quest?.step?.place === id);
@@ -235,10 +263,10 @@
     locate.disabled = !quest?.step;
     locate.textContent = quest?.step ? "定位 · " + Quests.describe(quest.step, state) : quest?.note || "";
     $("place-context").textContent = here ? "灭霸所在" : `行程预览 · 第 ${visitDay} 日抵达`;
-    $("place-name").textContent = place.name;
+    $("place-name").textContent = point?.name || place.name;
     $("place-vignette").dataset.site = selected;
-    $("place-tag").textContent = place.tag;
-    $("place-lore").textContent = World.describe(preview, selected);
+    $("place-tag").textContent = point ? place.name : place.tag;
+    $("place-lore").textContent = point?.lore || World.describe(preview, selected);
     $("visitors").textContent = `${here ? "今日在场" : "抵达时在场"}　${visitors.map(([,p]) => p.name).join("、") || "暂无熟人"}`;
     const [latest, previous] = state.journal;
     const dispatch = previous?.kind === "water" && previous.day === latest.day ? " " + previous.text : "";
@@ -254,7 +282,12 @@
       actions = [{ id: "readRain", name: "回祠堂檐下商议", desc: "和钢铁侠、灭建国决定先去哪边救急。" },
         ...actions.filter(order => !isRainChoice(order))];
     }
-    const target = quest?.step;
+    if (point) {
+      actions = actions.filter(action => pointForAction(action.id) === canalPoint || action.id === "wait");
+      actions.push({ id: "clearCanalPoint", name: "查看废渠全部行动" });
+    } else if (here && selected === "canal" && !inCanal) {
+      actions.unshift({ id: "openCanal", name: "进入废渠场景", desc: "查看闸口、渠边药圃和试锤台。" });
+    }
     const guided = target?.place === selected && (here && target.day === state.day
       ? actions.find(a => a.id === target.action && !a.disabled) : !here && actions.find(a => a.id === "travel"));
     const first = guided || actions.find(a => !a.disabled);
@@ -289,6 +322,8 @@
       b.health <= b.maxHealth * .4 ? "等会儿，我领子都被你打歪了。" : "";
     $("battle-reply").textContent = remark ? `灭霸：「${remark}」` : "";
     $("battle-place").textContent = foe.place; $("enemy-name").textContent = foe.title;
+    const returnTo = state.place === "canal" && canalView ? "废渠" : "山河图";
+    $("leave-battle").textContent = "← 回" + returnTo;
     $("enemy-meter-label").textContent = b.id === "thor" ? "架势" : "外壳";
     $("furnace-art").hidden = b.id !== "furnace"; $("round-number").textContent = `第 ${b.round} 回合`;
     meter("armor", b.armor, foe.armor); meter("health", b.health, b.maxHealth);
@@ -307,7 +342,7 @@
     $("duel-result").textContent = b.duel && latest.round ? `第 ${latest.round} 回合　${latest.text}` : "";
     let options = Encounters.commands(b, state);
     if (lost) options = [{ id: "retry", name: "重试战斗", desc: "体力与灵力恢复，重新读招。" }];
-    if (b.outcome) options.push({ id: "leave", name: "回到山河图", desc: won && (foe.prize || b.thorReward) ? "掉落已收入背包，回到山河图后可装备。" : "回去可在背包换装，再次挑战。" });
+    if (b.outcome) options.push({ id: "leave", name: "回到" + returnTo, desc: won && (foe.prize || b.thorReward) ? "掉落已收入背包，返回后可装备。" : "回去可在背包换装，再次挑战。" });
     $("commands").replaceChildren(...options.map((a,i) => {
       const button = actionButton(a, i === 0);
       if (a.priority !== undefined) button.prepend(el("span", `优先度 ${a.priority > 0 ? "+" : ""}${a.priority}`, "move-priority"));
@@ -425,14 +460,58 @@
     }
     announce(`${World.places[id].name}。${$("place-context").textContent}。${$("visitors").textContent}`);
   }
-  for (const [id, place] of Object.entries(World.places)) {
-    const pin = el("button", undefined, "pin");
-    pin.type = "button"; pin.dataset.place = id;
-    pin.style.left = place.x + "%"; pin.style.top = place.y + "%";
-    pin.append(el("span", place.name));
-    pin.addEventListener("click", () => selectPlace(id));
-    $("atlas-map").append(pin);
+  function showCanal(point = null) {
+    if (crossing || state.place !== "canal") return;
+    const openingScene = $("canal-scene").hidden;
+    canalView = true;
+    canalPoint = point;
+    renderAtlas();
+    $("local-sheet").scrollTop = 0;
+    if (openingScene) revealCanal();
+    else if (point) enterScene($("local-actions"));
+    if (point && matchMedia("(max-width: 48rem)").matches) {
+      $("place-name").focus({ preventScroll: true });
+      $("local-sheet").scrollIntoView({ block: "start" });
+    }
+    announce(point ? canalPoints[point].name : "进入废渠。");
   }
+  function revealCanal() {
+    const scene = $("canal-scene");
+    enterScene(scene);
+    $("canal-points").focus({ preventScroll: true });
+    if (!fullAtlas.matches) scene.scrollIntoView({ block: "start" });
+  }
+  function placeMarker(board, key, id, name, emblem, x, y) {
+    const pin = el("button", undefined, "pin");
+    const icon = el("span", undefined, "pin-emblem");
+    icon.setAttribute("aria-hidden", "true");
+    pin.type = "button";
+    pin.dataset[key] = id;
+    pin.dataset.emblem = emblem;
+    pin.style.left = x + "%";
+    pin.style.top = y + "%";
+    pin.append(icon, el("span", name, "pin-label"));
+    $(board).append(pin);
+    return pin;
+  }
+  for (const [id, place] of Object.entries(World.places)) {
+    const pin = placeMarker("atlas-map", "place", id, place.name, id, place.x, place.y);
+    pin.addEventListener("click", () => selectPlace(id));
+  }
+  for (const [id, point] of Object.entries(canalPoints)) {
+    const pin = placeMarker("canal-points", "point", id, point.name, point.emblem, point.x, point.y);
+    pin.addEventListener("click", () => { if (!checkForNewerSave()) showCanal(id); });
+  }
+  $("scene-back").addEventListener("click", () => {
+    if (crossing || checkForNewerSave()) return;
+    canalView = false;
+    canalPoint = null;
+    renderAtlas();
+    $("local-sheet").scrollTop = 0;
+    enterScene($("atlas-map"));
+    $("atlas-map").querySelector('[data-place="canal"]').focus({ preventScroll: true });
+    announce("回到青瓦郡山河图。");
+  });
   const signed = value => value > 0 ? "+" + value : value < 0 ? "−" + Math.abs(value) : "0";
   // Positions are percentages of the portrait, aligned to the seated figure.
   const trialPoints = [[50.5, 63], [50.5, 42], [50, 17.5], [43, 73]];
@@ -687,10 +766,19 @@
     if (id === "readRain") { openShelter(); return; }
     if (id === "advance") { openTrial(); return; }
     if (id === "cancel") { selectPlace(state.place); return; }
+    if (id === "openCanal" || id === "clearCanalPoint") {
+      showCanal();
+      if (id === "clearCanalPoint") $("place-name").focus({ preventScroll: true });
+      return;
+    }
     const before = state.deed;
     if (!(id === "travel" ? World.travel(state, selected) : World.act(state, id))) return;
     selected = state.place; save();
     function arrive() {
+      if (id === "travel") {
+        canalView = state.place === "canal";
+        canalPoint = null;
+      }
       render();
       if (state.battle) {
         enterScene($("battle-view"));
@@ -698,8 +786,10 @@
       }
       if (before === "pending" && state.deed === "taken") $("latest").textContent += " 第五天已交割，买家接管了灭家的田。";
       if (id === "travel") $("local-sheet").scrollTop = 0;
+      announce($("latest").textContent);
+      if (id === "travel" && canalView) { revealCanal(); return; }
       enterScene($("latest"));
-      announce($("latest").textContent); focusAction("local-actions", id, "latest");
+      focusAction("local-actions", id, "latest");
     }
     if (id === "travel") {
       const marker = $("traveler"), dest = World.places[selected];
@@ -815,13 +905,25 @@
   const artifactName = id => id ? World.items[id][0] : "未装备";
   // Cells are in reading order in the 3 × 3 equipment atlas.
   const equipmentArt = ["shoes", "jacket", "trousers", "cap", "tallyBand", "buckle", "reedBell", "lid", "seal"];
+  const canalEquipmentArt = ["sluiceLeggings", "waterBracelet"];
   const gearStats = [["maxHealth", "体力上限"], ["attack", "攻击"], ["defense", "防御"], ["speed", "身法"]];
+  function qualityMark(id) {
+    const { quality } = Encounters.gear[id];
+    const mark = el("span", Encounters.qualities[quality], "equipment-quality");
+    mark.dataset.quality = quality;
+    return mark;
+  }
   function itemArt(id) {
     const art = el("span", undefined, "item-art");
     const cell = equipmentArt.indexOf(id);
+    const canalCell = canalEquipmentArt.indexOf(id);
     art.setAttribute("aria-hidden", "true");
-    if (cell === -1) art.classList.add("item-art-empty");
+    if (canalCell !== -1) {
+      art.dataset.sheet = "canal";
+      art.style.backgroundPosition = `${canalCell * 100}% 0`;
+    } else if (cell === -1) art.classList.add("item-art-empty");
     else art.style.backgroundPosition = `${cell % 3 * 50}% ${Math.floor(cell / 3) * 50}%`;
+    if (id) art.dataset.quality = Encounters.gear[id].quality;
     return art;
   }
   const ownedItems = category => bagCategories[category].ids.filter(id => state.inventory[id] > 0);
@@ -903,6 +1005,7 @@
       btn.toggleAttribute("data-worn", !!worn);
       const caption = el("span");
       caption.append(el("small", name), el("strong", worn ? artifactName(worn) : "空槽"));
+      if (worn) caption.append(qualityMark(worn));
       btn.append(itemArt(worn), caption);
       rack.append(btn);
     }
@@ -923,6 +1026,7 @@
     const heading = el("div", undefined, "gear-heading");
     const caption = el("div");
     caption.append(el("p", label, "field-label"), el("strong", artifactName(id), "gear-name"));
+    if (id) caption.append(qualityMark(id));
     heading.append(itemArt(id), caption);
     const stats = Encounters.attributes(state, loadout);
     const current = Encounters.attributes(state);
@@ -990,6 +1094,7 @@
       button.setAttribute("aria-controls", "pack-detail");
       const label = el("div", undefined, "pack-item-label");
       label.append(el("strong", World.items[id][0]));
+      if (bagCategory === "gear") label.append(qualityMark(id));
       if (Object.values(state.equipped).includes(id)) label.append(el("small", "已穿戴"));
       button.toggleAttribute("data-gear", bagCategory === "gear");
       if (bagCategory === "gear") button.append(itemArt(id));
@@ -1149,6 +1254,11 @@
   $("nav-character").addEventListener("click", () => openLedger("character"));
   $("explorer-card").addEventListener("click", () => openLedger("character"));
   function locateTask(task) {
+    if (crossing) return;
+    if (task.step.place === "canal" && state.place === "canal") {
+      canalView = true;
+      canalPoint = pointForAction(task.step.action) || null;
+    }
     selectPlace(task.step.place);
     const id = selected !== state.place ? "travel" : task.step.day > state.day ? "wait" : task.step.action;
     focusAction("local-actions", id, "place-name");
