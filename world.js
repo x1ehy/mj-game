@@ -312,7 +312,7 @@ const World = ((combat, water, rain) => {
       add("train", "就地修炼", "耗时 1 日，修为增加 2。", () => {
         s.xp += 2; passDay(s); log(s, `吐纳一周天，修为增加 2。现有 ${s.xp} 点修为。`);
       });
-      if (s.xp >= next.xp) add("advance", `冲击${next.name}`, `需 ${next.xp} 修为、${next.herbs} 株引气草。不耗日，提升战斗属性。`, () => {
+      if (s.xp >= next.xp) add("advance", `冲击${next.name}`, `需 ${next.xp} 修为、${next.herbs} 株引气草。通过引气过脉后扣除，不耗日。`, () => {
         s.xp -= next.xp; gain(s, "herb", -next.herbs); s.realm = next.target;
         const { maxHealth, maxSpirit } = combat.attributes(s);
         log(s, `灭霸迈入${next.name}。战斗体力升至 ${maxHealth}、灵力升至 ${maxSpirit}，普通攻击也更重了。`);

@@ -13,12 +13,14 @@
   <link rel="stylesheet" href="exploration.css">
   <link rel="stylesheet" href="battle-visuals.css">
   <link rel="stylesheet" href="start.css">
+  <link rel="stylesheet" href="cultivation.css">
   <script src="encounters.js" defer></script>
   <script src="water-case.js" defer></script>
   <script src="first-rain.js" defer></script>
   <script src="world.js" defer></script>
   <script src="quests.js" defer></script>
   <script src="save-slots.js" defer></script>
+  <script src="cultivation-trial.js" defer></script>
   <script src="game.js" defer></script>
 </head>
 <body>
@@ -84,7 +86,7 @@
         <h1>青瓦郡山河图</h1>
         <p id="world-premise">天门闭了三十年。仙盟重划灵脉，灭家的田要在第五日交割。</p>
       </div>
-      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.2.0</small></div>
+      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.3.0</small></div>
     </header>
     <section class="atlas-dispatch" aria-label="追踪任务">
       <div class="quest-heading"><span class="field-label">追踪任务</span><span id="quest-deadline"></span></div>
@@ -240,6 +242,36 @@
         <button type="button" id="story-next">继续 <span aria-hidden="true">→</span></button>
       </footer>
     </div>
+  </dialog>
+  <dialog id="trial-dialog" aria-labelledby="trial-title">
+    <header class="trial-head">
+      <div><p class="field-label">引气过脉</p><h2 id="trial-title" tabindex="-1"></h2></div>
+      <button class="text-button" id="trial-close" type="button">返回</button>
+    </header>
+    <div class="trial-stage">
+      <ol class="trial-route" id="trial-route" aria-label="各关的气息变化与安全区间"></ol>
+      <span id="trial-spark" class="trial-spark" aria-hidden="true"></span>
+    </div>
+    <section class="trial-paper" id="trial-play" aria-label="调息">
+      <p id="trial-rules" class="trial-rules"></p>
+      <p class="trial-reading"><span id="trial-wave"></span><strong id="trial-qi"></strong></p>
+      <div class="trial-meter" id="trial-meter" aria-hidden="true"><span class="trial-safe"></span><i></i></div>
+      <p id="trial-status" class="trial-status" role="status"></p>
+      <div class="trial-actions" id="trial-actions">
+        <button type="button" data-technique="gather"><strong>聚气</strong><span></span></button>
+        <button type="button" data-technique="steady"><strong>平息</strong><span></span></button>
+        <button type="button" data-technique="release"><strong>散气</strong><span></span></button>
+      </div>
+      <button type="button" class="trial-primary" id="trial-retry" hidden>重新调息</button>
+    </section>
+    <section class="trial-paper trial-after" id="trial-after" hidden aria-label="突破结果">
+      <p class="trial-reveal" id="trial-reveal" aria-live="polite">灵气归入丹田</p>
+      <div id="trial-result" hidden>
+        <h3 id="trial-realm" tabindex="-1"></h3>
+        <dl class="trial-gains" id="trial-gains"></dl>
+      </div>
+      <button type="button" class="trial-primary" id="trial-finish">跳过动画</button>
+    </section>
   </dialog>
   <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-warning">
     <h2 id="reset-title">清除当前存档？</h2>

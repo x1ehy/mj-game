@@ -18,7 +18,10 @@
   let saveMessage = "";
   let playback = null;
   let crossing = null;
+  let trial = null;
+  let trialMotion = null;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const trialDialog = $("trial-dialog");
 
   const isCount = n => Number.isSafeInteger(n) && n >= 0;
   function validSave(s) {
@@ -92,6 +95,7 @@
     }
     closeDialog("reset-dialog");
     closeDialog("story-dialog");
+    closeDialog("trial-dialog");
     load(data, entry);
     render();
     if ($("ledger").open) renderLedger();
@@ -123,6 +127,7 @@
   function actionButton(option, primary = false) {
     const btn = el("button", undefined, primary ? "command command-primary" : "command");
     btn.type = "button"; btn.dataset.action = option.id; btn.disabled = !!option.disabled;
+    if (option.id === "advance") btn.setAttribute("aria-haspopup", "dialog");
     if (option.kind === "discovery") btn.classList.add("discovery-command");
     const name = option.kind === "discovery" ? "见闻 · " + option.name : option.name;
     btn.append(el("span", name, "command-name"), el("span", option.desc, "command-description"));
@@ -428,10 +433,130 @@
     pin.addEventListener("click", () => selectPlace(id));
     $("atlas-map").append(pin);
   }
+  const signed = value => value > 0 ? "+" + value : value < 0 ? "−" + Math.abs(value) : "0";
+  function renderTrialRoute() {
+    const route = $("trial-route");
+    route.style.setProperty("--route-inset", `${50 / trial.route.gates.length}%`);
+    route.replaceChildren(...trial.route.gates.map((gate, index) => {
+      const node = el("li", undefined, "trial-gate");
+      if (index === trial.index) node.setAttribute("aria-current", "step");
+      node.toggleAttribute("data-passed", index < trial.index);
+      node.toggleAttribute("data-failed", index === trial.index && trial.outcome === "failed");
+      node.style.setProperty("--gate-delay", `${index * 115}ms`);
+      node.append(el("strong", gate.name), el("span", signed(gate.wave)), el("small", `安全 ${gate.low}–${gate.high}`));
+      return node;
+    }));
+  }
+  function renderTrial() {
+    const failed = trial.outcome === "failed";
+    const gate = trial.route.gates[trial.index];
+    trialDialog.dataset.phase = failed ? "failed" : "play";
+    renderTrialRoute();
+    $("trial-wave").textContent = `${gate.name} · 气息 ${signed(gate.wave)} · 安全 ${gate.low}–${gate.high}`;
+    $("trial-qi").textContent = `灵气 ${trial.qi}`;
+    const meter = $("trial-meter").style;
+    meter.setProperty("--qi", `${Math.max(0, Math.min(10, trial.qi)) * 10}%`);
+    meter.setProperty("--low", `${gate.low * 10}%`);
+    meter.setProperty("--span", `${(gate.high - gate.low) * 10}%`);
+    $("trial-status").textContent = failed
+      ? `灵气 ${trial.qi} 超出 ${gate.low}–${gate.high}，本次不扣材料。`
+      : `第 ${trial.index + 1} / ${trial.route.gates.length} 关`;
+    $("trial-retry").hidden = !failed;
+    $("trial-actions").hidden = failed;
+    for (const button of $("trial-actions").children) {
+      const id = button.dataset.technique;
+      const remaining = trial.remaining[id];
+      button.disabled = remaining === 0;
+      button.lastElementChild.textContent = signed(CultivationTrial.techniques[id].change)
+        + (remaining === undefined ? "" : remaining ? " · 剩 1 次" : " · 已用完");
+    }
+  }
+  function openTrial() {
+    const next = World.breakthrough(state);
+    if (!next || selected !== state.place || !World.orders(state).some(order => order.id === "advance" && !order.disabled)) return;
+    trialMotion?.cancel();
+    trialMotion = null;
+    trial = CultivationTrial.start(next.target);
+    $("trial-title").textContent = `冲击${next.name}`;
+    $("trial-rules").textContent = "先算上本关气息，再选调息方式，让灵气落在安全范围内。"
+      + (trial.route.limited ? "聚气和散气各能用一次，平息不限。" : "");
+    $("trial-play").hidden = false;
+    $("trial-after").hidden = true;
+    renderTrial();
+    if (!trialDialog.open) trialDialog.showModal();
+    $("trial-title").focus({ preventScroll: true });
+  }
+  function revealTrialResult() {
+    if (!trialDialog.open || trialDialog.dataset.phase !== "reveal") return;
+    trialMotion?.cancel();
+    trialMotion = null;
+    trialDialog.dataset.phase = "result";
+    $("trial-reveal").hidden = true;
+    $("trial-result").hidden = false;
+    $("trial-finish").textContent = "返回山河图";
+    $("trial-realm").focus({ preventScroll: true });
+  }
+  function settleTrial() {
+    const before = Encounters.attributes(state);
+    if (!World.act(state, "advance")) { trialDialog.close(); return; }
+    save();
+    render();
+    const after = Encounters.attributes(state);
+    const name = World.realm(state);
+    $("trial-realm").textContent = `突破 · ${name}`;
+    $("trial-gains").replaceChildren(...[["maxHealth", "体力上限"], ["maxSpirit", "灵力上限"], ["attack", "攻击"]].map(([key, label]) => {
+      const pair = el("div");
+      pair.append(el("dt", label), el("dd", `${before[key].toLocaleString("zh-CN")} → ${after[key].toLocaleString("zh-CN")}`));
+      return pair;
+    }));
+    announce(state.journal[0].text);
+    renderTrialRoute();
+    $("trial-after").style.minHeight = `${$("trial-play").getBoundingClientRect().height}px`;
+    $("trial-play").hidden = true;
+    $("trial-after").hidden = false;
+    $("trial-reveal").hidden = false;
+    $("trial-result").hidden = true;
+    $("trial-finish").textContent = "跳过动画";
+    trialDialog.dataset.phase = "reveal";
+    if (reducedMotion.matches) { revealTrialResult(); return; }
+    $("trial-finish").focus({ preventScroll: true });
+    const inset = 50 / trial.route.gates.length;
+    trialMotion = $("trial-spark").animate([
+      { left: `${inset}%`, transform: "translate(-50%, -50%) scale(.45)", opacity: 0, offset: 0 },
+      { left: `${inset}%`, transform: "translate(-50%, -50%) scale(1)", opacity: 1, offset: .12 },
+      { left: `${100 - inset}%`, transform: "translate(-50%, -50%) scale(.85)", opacity: 1, offset: .55 },
+      { left: "50%", transform: "translate(-50%, 110%) scale(2.7)", opacity: .9, offset: .83 },
+      { left: "50%", transform: "translate(-50%, 100%) scale(5)", opacity: 0, offset: 1 },
+    ], { duration: 1460, easing: "ease-in-out" });
+    trialMotion.onfinish = revealTrialResult;
+  }
+  $("trial-actions").addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button || !trialDialog.open || !trial || checkForNewerSave() || !CultivationTrial.step(trial, button.dataset.technique)) return;
+    if (trial.outcome === "passed") { settleTrial(); return; }
+    renderTrial();
+    if (trial.outcome === "failed") $("trial-retry").focus({ preventScroll: true });
+    else if (button.disabled) $("trial-actions").querySelector('[data-technique="steady"]').focus({ preventScroll: true });
+  });
+  $("trial-retry").addEventListener("click", () => { if (!checkForNewerSave()) openTrial(); });
+  $("trial-close").addEventListener("click", () => trialDialog.close());
+  $("trial-finish").addEventListener("click", () => {
+    if (trialDialog.dataset.phase === "reveal") revealTrialResult();
+    else trialDialog.close();
+  });
+  trialDialog.addEventListener("close", () => {
+    if (trialDialog.open) return;
+    trialMotion?.cancel();
+    trialMotion = null;
+    if (trial?.outcome === "passed" && activeSlot && !state.battle) $("latest").focus({ preventScroll: true });
+    trial = null;
+    delete trialDialog.dataset.phase;
+  });
   $("local-actions").addEventListener("click", e => {
     const button = e.target.closest("button"); if (!button || crossing || checkForNewerSave()) return;
     const id = button.dataset.action;
     if (id === "readRain") { openShelter(); return; }
+    if (id === "advance") { openTrial(); return; }
     if (id === "cancel") { selectPlace(state.place); return; }
     const before = state.deed;
     if (!(id === "travel" ? World.travel(state, selected) : World.act(state, id))) return;
@@ -539,7 +664,7 @@
   $("leave-battle").addEventListener("click", () => battleAction("leave"));
   $("skip-battle").addEventListener("click", finishPlayback);
   reducedMotion.addEventListener("change", event => {
-    if (event.matches) { crossing?.finish(); finishPlayback(); }
+    if (event.matches) { crossing?.finish(); finishPlayback(); revealTrialResult(); }
   });
 
   function entry(title, note) {
@@ -958,7 +1083,7 @@
     activeSlot = null;
     opening = null;
     menuPage = page;
-    for (const id of ["story-dialog", "ledger", "reset-dialog"]) closeDialog(id);
+    for (const id of ["story-dialog", "trial-dialog", "ledger", "reset-dialog"]) closeDialog(id);
     $("prologue-view").hidden = true;
     $("start-view").hidden = false;
     render();
@@ -1068,7 +1193,7 @@
   }
   $("nav-clear").addEventListener("click", () => openReset(activeSlot));
   document.addEventListener("keydown", event => {
-    if (!activeSlot) return;
+    if (!activeSlot || trialDialog.open) return;
     const shortcuts = { b: "bag", j: "journal" };
     const tab = shortcuts[event.key.toLowerCase()];
     if (tab && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey && !event.repeat && !event.isComposing
