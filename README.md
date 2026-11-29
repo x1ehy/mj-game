@@ -39,7 +39,16 @@
 
 新手提示会在开局、领到草鞋和开始切磋时出现，可以在郡中纪事关闭或恢复。带「见闻」的地点行动会随日子和当地事务变化，完成后奖励自动入包。炼气中期后可继续修炼，累积 12 修为和 3 株引气草可尝试突破至炼气后期。人物页可查看进度。
 
-材料齐备后，在地图点「冲击炼气中期」或「冲击炼气后期」进入引气过脉。每关把该关气息和所选调息招式计入当前灵气，落在安全范围内即过关。中期三关，后期四关且聚气、散气各限一次。失败可重试。通关才扣材料并保存境界，晋级动画可以跳过。
+材料齐备后，在地图点「冲击炼气中期」或「冲击炼气后期」进入引气过脉。调息招式随当前穴位展开，也可用 `1`、`2`、`3` 出招。每关把该关气息和所选调息招式计入当前灵气，落在安全范围内即过关。中期三关，后期四关且聚气、散气各限一次。失败可重试。通关才扣材料并保存境界，晋级动画沿穴位行进，然后点亮新境界对应的星。人物页可查看已点亮的星。
+
+<details>
+<summary>打坐场景配图（内置 ImageGen）</summary>
+
+[山间打坐](art/locations/cultivation-night.webp) 用于突破场景。穴位、招式和境界星都叠在插画上，随当前关卡变化。
+
+> Portrait 2:3 cinematic illustration for an original Chinese cultivation role-playing game. Front-facing unnamed adult Daoist cultivator sitting cross-legged in deep meditation, seen full body, rising quietly against an ink-dark midnight mountain valley. Center the figure on the vertical centerline of the portrait with an upright spine, eyes closed, black hair tied up, traditional muted mineral-blue and pine-grey layered cloth robe with substantial folds, hands gently joined in lap, one continuous visually legible silhouette. Position the top of the hair roughly 23% from the top of canvas, shoulders roughly 39%, hands roughly 64%, knees at 76%, lowest robe folds at 88%. Leave upper fifth as uninterrupted dark indigo sky for UI constellation and both sides quiet with dim fog. A faint warm reflected light along face, wrists and robe seams, subtle distant pine mountains, sparse natural stars. Painterly realistic human anatomy and cloth textures combined with a finely etched vintage Chinese woodblock atmosphere and smoked rice-paper grain, restrained dark pine teal, lapis and muted bronze, no bright moon or circular halo. Compose with edges fading to a deep dark desaturated forest night, especially sides and lower corners. The figure reads clearly even at small scale, and the front chest and lower torso are unobstructed for a future in-game overlay. No letters, no numbers, no diagrams, no acupuncture dots, no UI, no drawn constellation connections, no magic rays, no watermark, no additional figures.
+
+</details>
 
 <details>
 <summary>序章配图（内置 ImageGen）</summary>

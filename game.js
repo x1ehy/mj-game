@@ -434,25 +434,81 @@
     $("atlas-map").append(pin);
   }
   const signed = value => value > 0 ? "+" + value : value < 0 ? "−" + Math.abs(value) : "0";
+  // Positions are percentages of the portrait, aligned to the seated figure.
+  const trialPoints = [[50, 60], [50, 47], [50, 23], [42, 67]];
+  const realmMilestones = [
+    { id: "middle", point: [36, 11] },
+    { id: "late", point: [60, 8] },
+  ];
+  const litRealmIndex = () => realmMilestones.findIndex(star => star.id === Encounters.realmId(state));
+  function positionChartItem(node, [x, y]) {
+    node.style.left = `${x}%`;
+    node.style.top = `${y}%`;
+  }
+  function chartLine(from, to, lit) {
+    const line = el("span", undefined, "chart-line");
+    const dx = to[0] - from[0];
+    const dy = (to[1] - from[1]) * 1.5;
+    positionChartItem(line, from);
+    line.style.width = `${Math.hypot(dx, dy)}%`;
+    line.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+    line.toggleAttribute("data-lit", lit);
+    line.setAttribute("aria-hidden", "true");
+    return line;
+  }
+  function realmStars(newRealm) {
+    const unlocked = litRealmIndex();
+    const stars = $("trial-stars");
+    stars.replaceChildren();
+    realmMilestones.forEach(({ id, point }, index) => {
+      if (index > 0) stars.append(chartLine(realmMilestones[index - 1].point, point, index <= unlocked));
+      const star = el("div", undefined, "trial-star");
+      star.setAttribute("role", "listitem");
+      star.setAttribute("aria-label", World.realmNames[id] + (index <= unlocked ? "，已点亮" : "，待点亮"));
+      star.dataset.realm = id;
+      star.toggleAttribute("data-lit", index <= unlocked);
+      star.toggleAttribute("data-new", id === newRealm);
+      positionChartItem(star, point);
+      star.append(el("span", World.realmNames[id]));
+      stars.append(star);
+    });
+  }
   function renderTrialRoute() {
     const route = $("trial-route");
-    route.style.setProperty("--route-inset", `${50 / trial.route.gates.length}%`);
+    const path = $("trial-path");
+    path.replaceChildren();
+    for (let index = 1; index < trial.route.gates.length; index++) {
+      path.append(chartLine(trialPoints[index - 1], trialPoints[index], index < trial.index));
+    }
     route.replaceChildren(...trial.route.gates.map((gate, index) => {
       const node = el("li", undefined, "trial-gate");
       if (index === trial.index) node.setAttribute("aria-current", "step");
       node.toggleAttribute("data-passed", index < trial.index);
       node.toggleAttribute("data-failed", index === trial.index && trial.outcome === "failed");
-      node.style.setProperty("--gate-delay", `${index * 115}ms`);
       node.append(el("strong", gate.name), el("span", signed(gate.wave)), el("small", `安全 ${gate.low}–${gate.high}`));
+      const point = el("div", undefined, "trial-point");
+      point.toggleAttribute("data-lit", index < trial.index);
+      point.toggleAttribute("data-active", index === trial.index);
+      point.toggleAttribute("data-failed", index === trial.index && trial.outcome === "failed");
+      point.style.setProperty("--point-delay", `${index * 140}ms`);
+      positionChartItem(point, trialPoints[index]);
+      point.append(el("span", gate.name));
+      path.append(point);
       return node;
     }));
   }
   function renderTrial() {
     const failed = trial.outcome === "failed";
     const gate = trial.route.gates[trial.index];
+    const [x, y] = trialPoints[trial.index];
     trialDialog.dataset.phase = failed ? "failed" : "play";
     renderTrialRoute();
-    $("trial-wave").textContent = `${gate.name} · 气息 ${signed(gate.wave)} · 安全 ${gate.low}–${gate.high}`;
+    $("trial-canvas").style.setProperty("--point-x", `${x}%`);
+    $("trial-canvas").style.setProperty("--point-y", `${y}%`);
+    $("trial-wave").replaceChildren(
+      el("span", `${gate.name} · 气息 ${signed(gate.wave)}`),
+      el("span", `安全 ${gate.low}–${gate.high}`)
+    );
     $("trial-qi").textContent = `灵气 ${trial.qi}`;
     const meter = $("trial-meter").style;
     meter.setProperty("--qi", `${Math.max(0, Math.min(10, trial.qi)) * 10}%`);
@@ -463,6 +519,7 @@
       : `第 ${trial.index + 1} / ${trial.route.gates.length} 关`;
     $("trial-retry").hidden = !failed;
     $("trial-actions").hidden = failed;
+    $("trial-fan-link").hidden = failed;
     for (const button of $("trial-actions").children) {
       const id = button.dataset.technique;
       const remaining = trial.remaining[id];
@@ -478,12 +535,15 @@
     trialMotion = null;
     trial = CultivationTrial.start(next.target);
     $("trial-title").textContent = `冲击${next.name}`;
-    $("trial-rules").textContent = "先算上本关气息，再选调息方式，让灵气落在安全范围内。"
+    $("trial-rules").textContent = "气息和招式都计入当前灵气。点穴位旁的招式，将灵气调进安全范围。"
       + (trial.route.limited ? "聚气和散气各能用一次，平息不限。" : "");
     $("trial-play").hidden = false;
+    $("trial-reading").hidden = false;
     $("trial-after").hidden = true;
+    realmStars();
     renderTrial();
     if (!trialDialog.open) trialDialog.showModal();
+    trialDialog.scrollTop = 0;
     $("trial-title").focus({ preventScroll: true });
   }
   function revealTrialResult() {
@@ -491,10 +551,12 @@
     trialMotion?.cancel();
     trialMotion = null;
     trialDialog.dataset.phase = "result";
+    $("trial-title").textContent = "突破成功";
+    realmStars(Encounters.realmId(state));
     $("trial-reveal").hidden = true;
     $("trial-result").hidden = false;
     $("trial-finish").textContent = "返回山河图";
-    $("trial-realm").focus({ preventScroll: true });
+    $("trial-realm").focus();
   }
   function settleTrial() {
     const before = Encounters.attributes(state);
@@ -503,7 +565,7 @@
     render();
     const after = Encounters.attributes(state);
     const name = World.realm(state);
-    $("trial-realm").textContent = `突破 · ${name}`;
+    $("trial-realm").textContent = name;
     $("trial-gains").replaceChildren(...[["maxHealth", "体力上限"], ["maxSpirit", "灵力上限"], ["attack", "攻击"]].map(([key, label]) => {
       const pair = el("div");
       pair.append(el("dt", label), el("dd", `${before[key].toLocaleString("zh-CN")} → ${after[key].toLocaleString("zh-CN")}`));
@@ -511,8 +573,10 @@
     }));
     announce(state.journal[0].text);
     renderTrialRoute();
-    $("trial-after").style.minHeight = `${$("trial-play").getBoundingClientRect().height}px`;
     $("trial-play").hidden = true;
+    $("trial-reading").hidden = true;
+    $("trial-actions").hidden = true;
+    $("trial-fan-link").hidden = true;
     $("trial-after").hidden = false;
     $("trial-reveal").hidden = false;
     $("trial-result").hidden = true;
@@ -520,14 +584,13 @@
     trialDialog.dataset.phase = "reveal";
     if (reducedMotion.matches) { revealTrialResult(); return; }
     $("trial-finish").focus({ preventScroll: true });
-    const inset = 50 / trial.route.gates.length;
-    trialMotion = $("trial-spark").animate([
-      { left: `${inset}%`, transform: "translate(-50%, -50%) scale(.45)", opacity: 0, offset: 0 },
-      { left: `${inset}%`, transform: "translate(-50%, -50%) scale(1)", opacity: 1, offset: .12 },
-      { left: `${100 - inset}%`, transform: "translate(-50%, -50%) scale(.85)", opacity: 1, offset: .55 },
-      { left: "50%", transform: "translate(-50%, 110%) scale(2.7)", opacity: .9, offset: .83 },
-      { left: "50%", transform: "translate(-50%, 100%) scale(5)", opacity: 0, offset: 1 },
-    ], { duration: 1460, easing: "ease-in-out" });
+    const target = realmMilestones.find(star => star.id === Encounters.realmId(state));
+    const route = [...trialPoints.slice(0, trial.route.gates.length), trialPoints[0], target.point];
+    trialMotion = $("trial-spark").animate(route.map(([x, y], index) => ({
+      left: `${x}%`,
+      top: `${y}%`,
+      transform: `translate(-50%, -50%) scale(${index === route.length - 1 ? 2.2 : 1})`,
+    })), { duration: 1560, easing: "ease-in-out" });
     trialMotion.onfinish = revealTrialResult;
   }
   $("trial-actions").addEventListener("click", event => {
@@ -535,11 +598,18 @@
     if (!button || !trialDialog.open || !trial || checkForNewerSave() || !CultivationTrial.step(trial, button.dataset.technique)) return;
     if (trial.outcome === "passed") { settleTrial(); return; }
     renderTrial();
-    if (trial.outcome === "failed") $("trial-retry").focus({ preventScroll: true });
+    if (trial.outcome === "failed") $("trial-retry").focus();
     else if (button.disabled) $("trial-actions").querySelector('[data-technique="steady"]').focus({ preventScroll: true });
   });
   $("trial-retry").addEventListener("click", () => { if (!checkForNewerSave()) openTrial(); });
   $("trial-close").addEventListener("click", () => trialDialog.close());
+  trialDialog.addEventListener("keydown", event => {
+    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || !["1", "2", "3"].includes(event.key)) return;
+    if (!$("trial-actions").hidden) {
+      event.preventDefault();
+      $("trial-actions").children[Number(event.key) - 1].click();
+    }
+  });
   $("trial-finish").addEventListener("click", () => {
     if (trialDialog.dataset.phase === "reveal") revealTrialResult();
     else trialDialog.close();
@@ -741,6 +811,18 @@
       cultivation.append(el("h4", "突破至" + next.name), progressRow("修为", state.xp, next.xp), progressRow("引气草", herbCount, next.herbs));
       if (state.xp >= next.xp && herbCount >= next.herbs) cultivation.append(el("p", "可在地图的行动列表中突破。", "ledger-note"));
     }
+    const stars = el("ul", undefined, "realm-star-ledger");
+    stars.setAttribute("aria-label", "境界星");
+    const unlocked = litRealmIndex();
+    realmMilestones.forEach(({ id }, index) => {
+      const item = el("li");
+      const mark = el("span", undefined, "realm-star-mark");
+      mark.setAttribute("aria-hidden", "true");
+      item.toggleAttribute("data-lit", index <= unlocked);
+      item.append(mark, el("span", World.realmNames[id] + (index <= unlocked ? " · 已亮" : " · 待亮")));
+      stars.append(item);
+    });
+    cultivation.append(stars);
     profile.append(el("p", "学宫档案", "field-label"), portrait, identity, stats, cultivation);
 
     const training = el("section", undefined, "character-techniques");
