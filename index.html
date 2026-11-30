@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="battle-visuals.css">
   <link rel="stylesheet" href="start.css">
   <link rel="stylesheet" href="cultivation.css">
+  <link rel="stylesheet" href="scene-views.css">
   <script src="encounters.js" defer></script>
   <script src="water-case.js" defer></script>
   <script src="first-rain.js" defer></script>
@@ -87,7 +88,7 @@
         <h1 id="atlas-title">青瓦郡山河图</h1>
         <p id="world-premise">天门闭了三十年。仙盟重划灵脉，灭家的田要在第五日交割。</p>
       </div>
-      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.6.0</small></div>
+      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.6.1</small></div>
     </header>
     <section class="atlas-dispatch" aria-label="追踪任务">
       <div class="quest-heading"><span class="field-label">追踪任务</span><span id="quest-deadline"></span></div>
@@ -170,10 +171,9 @@
   </main>
   <main class="game" id="battle-view" hidden>
     <header class="case-header">
-      <p class="masthead"><button type="button" id="leave-battle">← 回山河图</button><span id="battle-place"></span></p>
+      <button type="button" id="leave-battle" class="battle-back">← 回山河图</button>
       <h1 id="case-title" tabindex="-1"></h1>
-      <p class="premise" id="case-premise"></p>
-      <p id="battle-save-note" class="battle-save-note" hidden>读档会回到开战前。结算后会自动存档。</p>
+      <p id="battle-save-note" class="battle-save-note" hidden>读档回到开战前 · 结算后自动存档</p>
     </header>
 
     <div class="battle" id="battle">
@@ -207,45 +207,54 @@
       </div>
 
       <section class="dispatch" aria-label="选择战斗指令">
-        <div class="announcement" id="announcement" data-tone="neutral">
-          <div class="announcement-heading"><span class="announcement-label" id="announcement-label"></span><h2 id="announcement-title"></h2></div>
-          <p id="announcement-description"></p>
+        <div class="battle-readout">
+          <div class="announcement" id="announcement" data-tone="neutral">
+            <div class="announcement-heading"><span class="announcement-label" id="announcement-label"></span><h2 id="announcement-title"></h2></div>
+            <p id="announcement-description"></p>
+          </div>
         </div>
-        <div class="command-heading"><h2>指令</h2><span id="round-number"></span><p>灵力 <strong id="spirit-value"></strong> / <span id="spirit-max"></span></p><button type="button" id="skip-battle" class="text-button" hidden>跳过动画</button></div>
-        <p class="starter-tip" id="duel-tip" hidden><strong>切磋提示</strong> <span id="duel-tip-copy"></span></p>
-        <div class="commands" id="commands"></div>
-        <p id="battle-reply" class="battle-reply"></p>
-        <p id="duel-result" hidden></p>
-        <details class="match-details" id="duel-details" hidden><summary>查看双方属性</summary><p id="duel-attributes"></p></details>
+        <div class="battle-command-rack">
+          <div class="command-heading"><h2>指令</h2><span id="round-number"></span><p>灵力 <strong id="spirit-value"></strong> / <span id="spirit-max"></span></p><button type="button" id="skip-battle" class="text-button" hidden>跳过动画</button></div>
+          <div class="commands" id="commands"></div>
+        </div>
       </section>
     </div>
 
-    <section class="history" aria-labelledby="history-heading">
-      <h2 id="history-heading">战斗记录</h2>
+    <details class="history" id="battle-history">
+      <summary>战斗记录</summary>
+      <p class="premise" id="case-premise"></p>
+      <p class="starter-tip" id="duel-tip" hidden><strong>切磋提示</strong> <span id="duel-tip-copy"></span></p>
+      <p id="battle-reply" class="battle-reply"></p>
+      <p id="duel-result" hidden></p>
+      <details class="match-details" id="duel-details" hidden><summary>查看双方属性</summary><p id="duel-attributes"></p></details>
       <ol class="history-list" id="history-list" reversed></ol>
-    </section>
+    </details>
   </main>
   <dialog id="ledger" aria-labelledby="ledger-title">
     <header class="ledger-head"><h2 id="ledger-title" tabindex="-1"></h2><button id="close-ledger" type="button">合上</button></header>
     <div id="ledger-content"></div>
     <p id="ledger-feedback" class="screen-reader" role="status"></p>
   </dialog>
-  <dialog id="chart-dialog" aria-labelledby="chart-title">
-    <header class="ledger-head"><div><small>学宫 · 西厢旧档</small><h2 id="chart-title" tabindex="-1">雨后旧渠图</h2></div><button id="chart-close" type="button">合卷</button></header>
+  <main id="chart-view" aria-labelledby="chart-title" hidden>
+    <img id="archive-art" data-src="art/locations/academy-archive.webp" alt="" width="1536" height="1024">
+    <header class="chart-head"><div><small>学宫 · 西厢旧档</small><h1 id="chart-title" tabindex="-1">雨后旧渠图</h1></div><button id="chart-close" type="button">← 合卷回学宫</button></header>
     <div class="chart-layout">
+      <div class="chart-evidence">
+        <h2 id="chart-evidence"></h2><p id="chart-clue"></p>
+      </div>
       <div class="chart-paper" role="group" aria-label="图上的三处遗迹">
         <img id="chart-art" data-src="art/locations/old-canal-chart.webp" alt="一条旧河经过木闸，分流绕过沙洲，在一排踏脚石前汇合，最后流过镇桥。" width="1536" height="1024">
-        <button type="button" data-landmark="weir">旧木闸</button>
-        <button type="button" data-landmark="ford">沙洲浅滩</button>
-        <button type="button" data-landmark="bridge">镇桥</button>
+        <button type="button" class="chart-marker" data-landmark="weir"><span>旧木闸</span></button>
+        <button type="button" class="chart-marker" data-landmark="ford"><span>沙洲浅滩</span></button>
+        <button type="button" class="chart-marker" data-landmark="bridge"><span>镇桥</span></button>
       </div>
       <section class="chart-notes">
-        <h3 id="chart-evidence"></h3><p id="chart-clue"></p>
         <p id="chart-feedback" tabindex="-1" aria-live="polite"></p>
         <div id="chart-choices" class="local-actions"></div>
       </section>
     </div>
-  </dialog>
+  </main>
+  <div id="scene-shade" aria-hidden="true"></div>
 
   <dialog id="story-dialog" aria-labelledby="story-title">
     <header class="story-head">

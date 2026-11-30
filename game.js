@@ -13,6 +13,8 @@
   let sceneOpen = false;
   let scenePoint = null;
   let routeQuest = null;
+  let atlasReturn = null;
+  let chartOpen = false;
   let panel = "";
   let bagCategory = "gear";
   let bagItem = null;
@@ -107,6 +109,8 @@
     sceneOpen = Object.hasOwn(localScenes, state.place);
     scenePoint = null;
     routeQuest = null;
+    atlasReturn = null;
+    chartOpen = false;
   }
   function save() {
     if (!activeSlot) return;
@@ -131,7 +135,6 @@
     }
     closeDialog("reset-dialog");
     closeDialog("story-dialog");
-    closeDialog("chart-dialog");
     closeDialog("trial-dialog");
     load(data, entry);
     render();
@@ -164,7 +167,7 @@
   function actionButton(option, primary = false) {
     const btn = el("button", undefined, primary ? "command command-primary" : "command");
     btn.type = "button"; btn.dataset.action = option.id; btn.disabled = !!option.disabled;
-    if (["advance", "alignChart", "readChart"].includes(option.id)) btn.setAttribute("aria-haspopup", "dialog");
+    if (option.id === "advance") btn.setAttribute("aria-haspopup", "dialog");
     if (option.kind === "discovery") btn.classList.add("discovery-command");
     const name = option.kind === "discovery" ? "见闻 · " + option.name : option.name;
     btn.append(el("span", name, "command-name"), el("span", option.desc, "command-description"));
@@ -228,8 +231,12 @@
   new ResizeObserver(layoutTrail).observe($("atlas-map"));
   function renderAtlas() {
     renderTips();
-    const chartArt = $("chart-art");
-    if ((state.inventory.gatePrint || state.inventory.loftSlip) && !chartArt.hasAttribute("src")) chartArt.src = chartArt.dataset.src;
+    if (state.inventory.gatePrint || state.inventory.loftSlip) {
+      for (const id of ["chart-art", "archive-art"]) {
+        const art = $(id);
+        if (!art.hasAttribute("src")) art.src = art.dataset.src;
+      }
+    }
     const here = selected === state.place;
     const scene = here ? localScenes[selected] : null;
     const inScene = Boolean(scene && sceneOpen);
@@ -358,8 +365,8 @@
       b.effect === "interrupt" ? "这一步先免了。你接着念。" :
       b.health <= b.maxHealth * .4 ? "等会儿，我领子都被你打歪了。" : "";
     $("battle-reply").textContent = remark ? `灭霸：「${remark}」` : "";
-    $("battle-place").textContent = foe.place; $("enemy-name").textContent = foe.title;
-    const returnTo = sceneOpen ? World.places[state.place].name : "山河图";
+    $("enemy-name").textContent = foe.title;
+    const returnTo = sceneOpen ? localScenes[state.place]?.points[scenePoint]?.name || World.places[state.place].name : "山河图";
     $("leave-battle").textContent = "← 回" + returnTo;
     $("enemy-meter-label").textContent = b.id === "thor" ? "架势" : "外壳";
     $("furnace-art").hidden = b.id !== "furnace"; $("round-number").textContent = `第 ${b.round} 回合`;
@@ -392,11 +399,14 @@
   function render() {
     cancelCrossing();
     stopPlayback();
-    $("game-binding").hidden = !activeSlot;
+    $("game-binding").hidden = !activeSlot || chartOpen;
     $("battle-view").hidden = !activeSlot || !state.battle;
-    $("atlas-view").hidden = !activeSlot || !!state.battle;
+    $("atlas-view").hidden = !activeSlot || !!state.battle || chartOpen;
+    $("chart-view").hidden = !activeSlot || !chartOpen;
     if (!activeSlot) return;
-    if (state.battle) renderBattle(); else renderAtlas();
+    if (chartOpen) renderChart();
+    else if (state.battle) renderBattle();
+    else renderAtlas();
   }
   function cancelCrossing() {
     if (!crossing) return;
@@ -420,11 +430,56 @@
   function enterScene(node) {
     if (!reducedMotion.matches) node.animate([{ opacity: .25 }, { opacity: 1 }], { duration: 170 });
   }
+  function cutScene(swap, artwork, anchor) {
+    if (reducedMotion.matches) { swap(); return; }
+    const shade = $("scene-shade");
+    for (const animation of shade.getAnimations()) animation.cancel();
+    if (artwork) {
+      const rect = artwork.getBoundingClientRect();
+      const marker = anchor?.getBoundingClientRect();
+      const origin = marker?.width ? `${marker.x + marker.width / 2 - rect.x}px ${marker.y + marker.height / 2 - rect.y}px` : "center";
+      artwork.animate([{ scale: 1, transformOrigin: origin }, { scale: 1.085, transformOrigin: origin }], { duration: 175, easing: "ease-in" });
+    }
+    transition(shade, [{ opacity: 0 }, { opacity: 1 }], 175, () => {
+      swap();
+      if (!reducedMotion.matches) shade.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 190, easing: "ease-out" });
+    });
+  }
+  function rememberAtlas(action) {
+    atlasReturn = { action, scroll: window.scrollY, sheet: $("local-sheet").scrollTop };
+  }
+  function restoreAtlas(action) {
+    const previous = atlasReturn;
+    atlasReturn = null;
+    if (previous) {
+      window.scrollTo(0, previous.scroll);
+      $("local-sheet").scrollTop = previous.sheet;
+    }
+    focusAction("local-sheet", action || previous?.action, "place-name");
+  }
   function focusAction(container, id, fallback) {
     const btn = [...$(container).querySelectorAll("button")].find(b => b.dataset.action === id && !b.disabled);
     (btn || $(fallback)).focus({ preventScroll: true });
   }
-  const chartDialog = $("chart-dialog");
+  const chartView = $("chart-view");
+  function openChart(action) {
+    rememberAtlas(action);
+    cutScene(() => {
+      chartOpen = true;
+      render();
+      window.scrollTo(0, 0);
+      $("chart-title").focus({ preventScroll: true });
+    }, $("atlas-map"), $("atlas-map").querySelector('[data-place="academy"]'));
+  }
+  function closeChart() {
+    if (!chartOpen || crossing || checkForNewerSave()) return;
+    cutScene(() => {
+      chartOpen = false;
+      render();
+      const stage = CanalChart.stage(state);
+      restoreAtlas(stage === "archive" ? "alignChart" : stage === "choose" ? "readChart" : null);
+    });
+  }
   function renderChart() {
     const stage = CanalChart.stage(state);
     const searching = stage === "archive";
@@ -434,33 +489,28 @@
     $("chart-clue").textContent = World.items[item][1];
     $("chart-feedback").textContent = searching ? "照凭证上的水势，在图里点出七号渡口。" :
       stage === "choose" ? CanalChart.finding : state.journal[0].text;
-    for (const marker of chartDialog.querySelectorAll("[data-landmark]")) {
+    for (const marker of chartView.querySelectorAll("[data-landmark]")) {
       const found = !searching && marker.dataset.landmark === "ford";
       marker.toggleAttribute("data-found", found);
       marker.hidden = !searching && !found;
       marker.disabled = !searching;
-      if (marker.dataset.landmark === "ford") marker.textContent = found ? "七号 · 雁回渡" : "沙洲浅滩";
+      if (marker.dataset.landmark === "ford") marker.firstElementChild.textContent = found ? "七号 · 雁回渡" : "沙洲浅滩";
     }
     const choices = stage === "choose" ? World.orders(state).filter(a => a.id === "fileChart" || a.id === "copyChart") : [];
     $("chart-choices").replaceChildren(...choices.map(a => actionButton(a)));
   }
-  chartDialog.addEventListener("click", e => {
+  chartView.addEventListener("click", e => {
     const button = e.target.closest("button");
-    if (!button || !chartDialog.open || checkForNewerSave()) return;
-    if (button.id === "chart-close") { chartDialog.close(); return; }
+    if (!button || !chartOpen || crossing || checkForNewerSave()) return;
+    if (button.id === "chart-close") { closeChart(); return; }
     const mark = button.dataset.landmark;
     if (mark && mark !== "ford") {
       $("chart-feedback").textContent = mark === "weir" ? "木闸横拦整条河。再往河岔找，看看哪里能踩石头过水。" : "桥东的船是从拱洞下穿过去的。夹在卷里的渡口没有桥，行人得自己试水深。";
       return;
     }
     if (!World.act(state, mark === "ford" ? "alignChart" : button.dataset.action)) return;
-    save(); render(); renderChart();
+    save(); renderChart();
     $("chart-feedback").focus({ preventScroll: false });
-  });
-  chartDialog.addEventListener("close", () => {
-    if (activeSlot && state.place === "academy" && !state.battle && !document.querySelector("dialog[open]")) {
-      focusAction("local-sheet", CanalChart.stage(state) === "archive" ? "alignChart" : "readChart", "latest");
-    }
   });
   const storyDialog = $("story-dialog");
   const storyPortraits = {
@@ -845,12 +895,7 @@
     if (!button || button.disabled || crossing || checkForNewerSave()) return;
     const id = button.dataset.action;
     if (id === "readRain") { openShelter(); return; }
-    if (id === "alignChart" || id === "readChart") {
-      renderChart();
-      chartDialog.showModal();
-      $("chart-title").focus({ preventScroll: true });
-      return;
-    }
+    if (id === "alignChart" || id === "readChart") { openChart(id); return; }
     if (id === "advance") { openTrial(); return; }
     if (id === "cancel") { selectPlace(state.place); return; }
     if (id === "openLocalScene" || id === "clearScenePoint") {
@@ -863,7 +908,9 @@
     }
     if (id === "marketBag") { openLedger("bag", "gear", "body"); return; }
     const before = state.deed;
+    const origin = World.places[state.place];
     if (!(id === "travel" ? World.travel(state, selected) : World.act(state, id))) return;
+    if (state.battle) rememberAtlas(id);
     selected = state.place; save();
     function arrive() {
       let arrivalStep;
@@ -878,8 +925,11 @@
       }
       render();
       if (state.battle) {
-        enterScene($("battle-view"));
-        $("case-title").focus(); announce($("case-premise").textContent); return;
+        window.scrollTo(0, 0);
+        $("battle-history").open = false;
+        $("case-title").focus({ preventScroll: true });
+        announce($("case-premise").textContent);
+        return;
       }
       if (before === "pending" && state.deed === "taken") $("latest").textContent += " 第五天已交割，买家接管了灭家的田。";
       if (id === "travel") $("local-sheet").scrollTop = 0;
@@ -897,8 +947,15 @@
     }
     if (id === "travel") {
       const marker = $("traveler"), dest = World.places[selected];
-      transition(marker, [{ left: marker.style.left, top: marker.style.top }, { left: dest.x + "%", top: dest.y + "%" }], 320, arrive);
-    } else if (state.battle) transition($("atlas-view"), [{ opacity: 1 }, { opacity: .2 }], 145, arrive);
+      const map = $("atlas-map");
+      const x = (dest.x - origin.x) * map.clientWidth / 100, y = (dest.y - origin.y) * map.clientHeight / 100;
+      transition(marker, [{ translate: "0px 0px" }, { translate: `${x}px ${y}px` }], 320, arrive);
+    } else if (state.battle) {
+      const artwork = $("atlas-view").querySelector(".atlas-figure");
+      const point = pointForAction(state.place, id);
+      const anchor = sceneOpen && point ? $(state.place + "-points").querySelector(`[data-point="${point}"]`) : $("atlas-map").querySelector(`[data-place="${state.place}"]`);
+      cutScene(arrive, artwork, anchor);
+    }
     else arrive();
   });
   function clearMotion() {
@@ -925,7 +982,7 @@
       const choice = $("commands").querySelector("button:not(:disabled)");
       const same = [...$("commands").children].find(b => b.dataset.action === id && !b.disabled);
       if (restoreFocus) (same || choice)?.focus({ preventScroll: true });
-    } else { $("place-name").focus(); announce(state.journal[0].text); }
+    } else { restoreAtlas(); announce(state.journal[0].text); }
   }
   function finishPlayback() {
     if (playback && !checkForNewerSave()) finishBattleAction(playback.id);
@@ -977,9 +1034,7 @@
     save();
     if (id === "leave") {
       stopPlayback();
-      transition($("battle-view"), [{ opacity: 1 }, { opacity: .2 }], 140, () => {
-        finishBattleAction(id); enterScene($("atlas-view"));
-      });
+      cutScene(() => finishBattleAction(id), $("arena-art"));
     } else if (motions.length && !reducedMotion.matches) playRound(id, motions);
     else finishBattleAction(id);
   }
@@ -1564,8 +1619,10 @@
   function showMenu(page = "home", message = "", focus = true) {
     activeSlot = null;
     opening = null;
+    chartOpen = false;
+    atlasReturn = null;
     menuPage = page;
-    for (const id of ["story-dialog", "chart-dialog", "trial-dialog", "ledger", "reset-dialog"]) closeDialog(id);
+    for (const id of ["story-dialog", "trial-dialog", "ledger", "reset-dialog"]) closeDialog(id);
     $("prologue-view").hidden = true;
     $("start-view").hidden = false;
     render();
@@ -1586,6 +1643,7 @@
     $("water-voices").open = false;
     $("duel-details").open = false;
     $("local-sheet").scrollTop = 0;
+    $("battle-history").open = false;
     render();
     window.scrollTo(0, 0);
     $(state.battle ? "case-title" : "place-name").focus({ preventScroll: true });
@@ -1675,7 +1733,11 @@
   }
   $("nav-clear").addEventListener("click", () => openReset(activeSlot));
   document.addEventListener("keydown", event => {
-    if (!activeSlot || trialDialog.open || chartDialog.open) return;
+    if (!activeSlot || trialDialog.open) return;
+    if (chartOpen) {
+      if (event.key === "Escape" && !event.repeat) { event.preventDefault(); closeChart(); }
+      return;
+    }
     const shortcuts = { b: "bag", j: "journal" };
     const tab = shortcuts[event.key.toLowerCase()];
     if (tab && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey && !event.repeat && !event.isComposing

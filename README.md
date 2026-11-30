@@ -8,7 +8,7 @@
 
 ## 游戏版本
 
-版本号显示在开始菜单和山河图郡历下方。`v0.6.0` 接续大雨主线，增加「雨后旧渠图」和任务定位后的抵达指引。
+版本号显示在开始菜单和山河图郡历下方。`v0.6.1` 调整战斗首屏，并为战斗和学宫验图增加场景切换。
 
 - 修复问题、小幅调整画面或数值时升补丁号，例如 `v0.1.1`。
 - 新玩法、地图或剧情章节随次版本发布，例如 `v0.2.0`。
@@ -108,12 +108,23 @@
 
 带上凭证去学宫西厢，根据石纹或渡钱账辨认七号渡口。可以合卷离开，已经核对的线索会存档。最后自行决定是否把图交给学宫，回村或重访废渠可看到选择带来的变化。
 
+旧渠图在学宫西厢的案头展开。按 `Esc` 或点「合卷回学宫」回到开始验图的位置。
+
 <details>
 <summary>西厢旧渠图配图（内置 ImageGen）</summary>
 
 [西厢案头的水工图](art/locations/old-canal-chart.webp) 上有木闸、踏石和镇桥三处遗迹。交互标记由游戏叠加。
 
 > A single flat antique Chinese county waterworks survey map, historical landscape woodblock print on warm aged pale paper. Landscape 3:2 ratio, straight-on flat full sheet without any surrounding desk or border. Sparse carefully engraved terrain, pale malachite river and ink-black banks. A single river visibly flows from upper left to middle right then lower right. Exactly three unmistakable candidate landmarks, widely spaced. Left around (22%,32%) a straight timber sluice weir with posts crossing the river. Near center (54%,54%) the river splits around a little long gravel islet and rejoins at a clear shallow ford with a row of stepping stones that lead across the water. Lower right around (80%,77%) a substantial single-arched masonry bridge near tiled village roofs. Restrained woodcut-style cartography, hand-tinted washes, fold lines and small weathered corner creases. High legibility from a distance. Plenty of pale paper between landmarks. No writing, numbers, symbols, stamps, compass roses, labels, interface, border, hands, characters, props or text.
+
+</details>
+
+<details>
+<summary>学宫西厢背景（内置 ImageGen）</summary>
+
+[学宫西厢](art/locations/academy-archive.webp) 用作验图场景背景。
+
+> Wide 3:2 environmental background illustration for a Chinese cultivation browser RPG, the west archive study of a modest rural academy. Immersive first-person eye-level view seated at an old broad wood writing desk, with a deep open darker center and spacious wide desk running all the way across the lower half, intended for a separate interactive parchment game asset to be overlaid. The bare desk is absolutely empty in the center. Add only an inkstone near far left edge, stacked old paper volumes far right near the edge, a tiny bronze lamp on a side table. In the background high latticed window left with cool muted daylight and distant impression of mountain pines, shelves of scrolls and an unlettered wooden rack on right. Rich antique Chinese woodblock watercolor illustration in delicate graphite and etched contours, natural old wood, subdued tea brown, dusty sage jade, deep green grey shadows, warm parchment highlights. Layered hand-drawn environmental art, authentic modest archive, darker and quieter than an exterior map. No people, no figures, no maps, no large paper or scroll at center, no readable writing, no symbols, no text, no labels, no interface, no border or frame.
 
 </details>
 
@@ -156,6 +167,8 @@
 ## 当前可选遭遇
 
 到废渠选「上试锤台单挑托尔」即可切磋。水案落印后，入口叫「陪雷神验闸」。切磋不耗郡历，首次胜利掉落雷纹铁扣，可回地图换装再战。托尔先暗中选招，玩家再选招。双方按招式优先度出手，同档比较身法，同速随机。先手打倒对方即可结束本回合。
+
+战斗开启后可在战场旁直接选招。详细数值和交手经过收在「战斗记录」里。结算或撤退后会回到开战前选中的地点和操作位置。
 
 托尔花一回合举锤聚雷，下一回合必须落锤，落锤优先度为 −1。响指可抢先打断，引水诀可一边攻击一边打断，架盖接住重击后可以反震。普通锤招和换气在出手时揭晓。空手或佩戴分水令时，沉肩还手能减轻近身锤招并回击。
 
