@@ -1,6 +1,6 @@
-# MJ Game
+# 扎啤修仙传
 
-一款以爱慕杰宇宙校园篇的灭霸为主角的网页修仙沙盒。玩家可以走不同的修炼路线，干预各地争端，也可以先去别处游历。战斗使用指令回合制。
+一款以爱慕杰宇宙校园篇的灭霸为主角的网页修仙沙盒。故事从爱慕杰大陆的青瓦郡开始，爱慕杰大陆位于人界东部。玩家可以走不同的修炼路线，干预各地争端，也可以先去别处游历。战斗使用指令回合制。
 
 ## 开始游历
 
@@ -8,7 +8,7 @@
 
 ## 游戏版本
 
-版本号显示在开始菜单和山河图郡历下方。`v0.6.0` 接续大雨主线，增加「雨后旧渠图」和任务定位后的抵达指引。
+版本号显示在开始菜单和山河图郡历下方。`v0.6.1` 更名为《扎啤修仙传》，调整战斗首屏、场景转场和手机摊位交互。交易和任务会在操作旁显示变化，战斗音效可在开始菜单或战斗中关闭。
 
 - 修复问题、小幅调整画面或数值时升补丁号，例如 `v0.1.1`。
 - 新玩法、地图或剧情章节随次版本发布，例如 `v0.2.0`。
@@ -26,7 +26,7 @@
 
 抵达废渠后可在内景点击闸口、渠边药圃和试锤台，分别查看查闸、采药和切磋等行动。任务定位会标出对应地点。点「回山河图」可以继续去别处。切换地图和查看地点都不耗日。
 
-抵达青瓦镇后可在药摊按每株 2 灵石出售引气草，按每枚 2 灵石购买回气丸，成交后余额立即更新。点火箭摊位里的校服可与当前身体装备对比，再花 5 灵石购买。火箭外出时摊位显示去向及预计出摊日。桥头茶棚每天会报钢铁侠的行踪，偶数日可帮茶摊寻找送错的茶。
+抵达青瓦镇后可在药摊按每株 2 灵石出售引气草，按每枚 2 灵石购买回气丸，成交后余额立即更新。点火箭摊位里的校服可与当前身体装备对比，再花 5 灵石购买。火箭外出时摊位显示去向及预计出摊日。桥头茶棚每天会报钢铁侠的行踪，偶数日可帮茶摊寻找送错的茶。手机点摊位后，交易面板在场景下方展开，点「收起摊位」回到集市图。
 
 在地图或战斗中，点击「菜单」可返回开始画面。点击「清除存档」或按 `Shift + Delete` 可打开当前槽位的警告框，也可从选档列表清除指定档位。按 `Esc` 或选「保留存档」可取消。确认清除后回到选档列表。
 
@@ -94,6 +94,15 @@
 祠堂对话里的钢铁侠和灭建国人像取自灭咩m的同一集，分别裁自约 4:32 和 4:44 的画面。灭霸沿用项目作者提供的蓝白校服截图。[《火箭和钢铁侠准备给灭霸一个生日惊喜》](https://www.bilibili.com/video/BV1oQsE62E1y/)
 
 <details>
+<summary>祠堂雨景背景（内置 ImageGen）</summary>
+
+[祠堂檐下](art/locations/village-shelter.webp) 用于大雨剧情的对话场景。
+
+> Use case: stylized-concept. Wide 3:2 full-bleed scene for a Chinese cultivation role-playing game. View standing under the covered eaves of a humble historic ancestral hall in a riverside Jiangnan village during steady afternoon rain, looking outward past timber posts toward wet stone courtyard and terraced gray tile roofs. Dark wooden beams at top and side, pale desaturated daylight and rainy foothills in upper center. A warm paper lantern hangs under one eave, and some sacks and plain wooden benches are tucked discretely far to the side. Show glistening wet flagstones and fine rain beyond the shelter. Leave the lower half open and quieter behind where the game's dialogue and existing character portraits will go. Detailed rural antique Chinese woodblock watercolor, realistic architectural proportions and material textures, delicate hatched graphite, dark moss greens, water-blurred blue gray, muted warm tan, strong depth. No people, figures, animals, signage, characters, writing, watermark, border or interface.
+
+</details>
+
+<details>
 <summary>田边听证桌场景图（内置 ImageGen）</summary>
 
 [田边听证桌](art/locations/water-hearing.webp)
@@ -108,12 +117,23 @@
 
 带上凭证去学宫西厢，根据石纹或渡钱账辨认七号渡口。可以合卷离开，已经核对的线索会存档。最后自行决定是否把图交给学宫，回村或重访废渠可看到选择带来的变化。
 
+旧渠图在学宫西厢的案头展开。按 `Esc` 或点「合卷回学宫」回到开始验图的位置。
+
 <details>
 <summary>西厢旧渠图配图（内置 ImageGen）</summary>
 
 [西厢案头的水工图](art/locations/old-canal-chart.webp) 上有木闸、踏石和镇桥三处遗迹。交互标记由游戏叠加。
 
 > A single flat antique Chinese county waterworks survey map, historical landscape woodblock print on warm aged pale paper. Landscape 3:2 ratio, straight-on flat full sheet without any surrounding desk or border. Sparse carefully engraved terrain, pale malachite river and ink-black banks. A single river visibly flows from upper left to middle right then lower right. Exactly three unmistakable candidate landmarks, widely spaced. Left around (22%,32%) a straight timber sluice weir with posts crossing the river. Near center (54%,54%) the river splits around a little long gravel islet and rejoins at a clear shallow ford with a row of stepping stones that lead across the water. Lower right around (80%,77%) a substantial single-arched masonry bridge near tiled village roofs. Restrained woodcut-style cartography, hand-tinted washes, fold lines and small weathered corner creases. High legibility from a distance. Plenty of pale paper between landmarks. No writing, numbers, symbols, stamps, compass roses, labels, interface, border, hands, characters, props or text.
+
+</details>
+
+<details>
+<summary>学宫西厢背景（内置 ImageGen）</summary>
+
+[学宫西厢](art/locations/academy-archive.webp) 用作验图场景背景。
+
+> Wide 3:2 environmental background illustration for a Chinese cultivation browser RPG, the west archive study of a modest rural academy. Immersive first-person eye-level view seated at an old broad wood writing desk, with a deep open darker center and spacious wide desk running all the way across the lower half, intended for a separate interactive parchment game asset to be overlaid. The bare desk is absolutely empty in the center. Add only an inkstone near far left edge, stacked old paper volumes far right near the edge, a tiny bronze lamp on a side table. In the background high latticed window left with cool muted daylight and distant impression of mountain pines, shelves of scrolls and an unlettered wooden rack on right. Rich antique Chinese woodblock watercolor illustration in delicate graphite and etched contours, natural old wood, subdued tea brown, dusty sage jade, deep green grey shadows, warm parchment highlights. Layered hand-drawn environmental art, authentic modest archive, darker and quieter than an exterior map. No people, no figures, no maps, no large paper or scroll at center, no readable writing, no symbols, no text, no labels, no interface, no border or frame.
 
 </details>
 
@@ -149,13 +169,15 @@
 
 ### 角色美术参考
 
-灭霸穿蓝白校服，形象来自项目作者提供并确认可公开使用的两张校园篇截图。地图、人物档案、听证对白和战斗使用同一组图。战斗中保留到上半身的画幅，小头像聚焦眉眼和下巴纹。[板脸截图](art/characters/thanos-campus-stern.png) · [大笑截图](art/characters/thanos-campus-laugh.png)
+灭霸穿蓝白校服，形象来自项目作者提供并确认可公开使用的两张校园篇截图。地图和听证对白使用原图缩制的小头像，人物档案和战斗使用压缩后的完整画幅。点选目的地查看路线时会提前加载当地场景。[板脸截图](art/characters/thanos-campus-stern.png) · [大笑截图](art/characters/thanos-campus-laugh.png)
 
 战场上，灭霸在左侧迎敌，双方血条在上方，招式排列在场地下方。出手时的前倾姿势和肩臂轮廓参考了校园篇的画面。[《灭霸开大了》](https://www.bilibili.com/video/BV1vFnb6tEs7) · [《灭霸上课太不老实了》](https://www.bilibili.com/video/BV1ZqxN6kETy)
 
 ## 当前可选遭遇
 
 到废渠选「上试锤台单挑托尔」即可切磋。水案落印后，入口叫「陪雷神验闸」。切磋不耗郡历，首次胜利掉落雷纹铁扣，可回地图换装再战。托尔先暗中选招，玩家再选招。双方按招式优先度出手，同档比较身法，同速随机。先手打倒对方即可结束本回合。
+
+战斗开启后可在战场旁直接选招。详细数值和交手经过收在「战斗记录」里。结算或撤退后会回到开战前选中的地点和操作位置。
 
 托尔花一回合举锤聚雷，下一回合必须落锤，落锤优先度为 −1。响指可抢先打断，引水诀可一边攻击一边打断，架盖接住重击后可以反震。普通锤招和换气在出手时揭晓。空手或佩戴分水令时，沉肩还手能减轻近身锤招并回击。
 

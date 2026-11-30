@@ -111,8 +111,6 @@ body[data-crossing] :is(.binding, #atlas-view, #battle-view) { pointer-events: n
     height: calc(100dvh - 3.2rem); max-height: none; border-block: 0; border-left: 3px solid #9d8765;
   }
   #ledger::backdrop { background: rgb(26 35 28 / .24); }
-  #story-dialog { width: min(48rem, 77vw); margin: auto auto var(--edge); }
-  #story-dialog::backdrop { background: rgb(26 35 28 / .42); }
 
   /* The sheet rests against the map's edge, keeping all four sites in view. */
   body:has(#atlas-view:not([hidden])) .binding {
@@ -147,15 +145,6 @@ body[data-crossing] :is(.binding, #atlas-view, #battle-view) { pointer-events: n
   #ledger::backdrop { opacity: 0; transition: opacity 160ms, overlay 180ms allow-discrete, display 180ms allow-discrete; }
   #ledger[open]::backdrop { opacity: 1; }
   @starting-style { #ledger[open]::backdrop { opacity: 0; } }
-  #story-dialog[open] .story-portrait { animation: portrait-arrive 210ms ease-out; --entrance: -.85rem; }
-  #story-dialog[open] #story-partner { --entrance: .85rem; }
-  @keyframes portrait-arrive { from { opacity: .4; transform: translateX(var(--entrance)); } }
-  #story-dialog {
-    opacity: 0; transform: translateY(.6rem);
-    transition: opacity 160ms, transform 160ms ease-out, overlay 160ms allow-discrete, display 160ms allow-discrete;
-  }
-  #story-dialog[open] { opacity: 1; transform: none; animation: none; }
-  @starting-style { #story-dialog[open] { opacity: 0; transform: translateY(.6rem); } }
 }
 
 /* Track a single lead on the map. The journal holds the full docket. */

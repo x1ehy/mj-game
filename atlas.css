@@ -8,14 +8,14 @@
 .wordmark { display: flex; align-items: center; gap: .7rem; font: 700 1.25rem var(--font-title); letter-spacing: .08em; }
 .book-seal { display: grid; place-items: center; width: 1.7rem; height: 1.7rem; background: #a64935; border: 1px solid #d79872; font-size: 1rem; letter-spacing: 0; line-height: 1; }
 .binding nav { display: flex; gap: 1rem; }
-.binding button, .ledger-head button, .masthead button, .text-button {
+.binding button, .ledger-head button, .text-button {
   border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; min-height: 2.75rem;
 }
 .binding button { color: #ece8d5; padding-inline: .3rem; font-size: .92rem; }
 button:focus-visible { outline: 3px solid #9c4d31; outline-offset: 3px; }
 .binding button:focus-visible { outline-color: #f0ca8d; }
 button:hover:not(:disabled) { text-decoration-color: currentColor; }
-.binding button:hover, .text-button:hover, .masthead button:hover { text-decoration: underline; }
+.binding button:hover, .text-button:hover { text-decoration: underline; }
 .atlas-header { padding: clamp(1.25rem,3vw,2.45rem) 0 1.25rem; display: flex; justify-content: space-between; align-items: center; gap: .8rem; }
 .atlas-header h1 { color: #263b30; font-size: clamp(2.05rem,4vw,3.35rem); letter-spacing: .015em; }
 .atlas-header p { margin-top: .55rem; color: var(--muted); font-size: .96rem; }
@@ -122,25 +122,6 @@ button:hover:not(:disabled) { text-decoration-color: currentColor; }
   background: #233b32; color: #fff2d8; cursor: pointer; font: 700 .85rem var(--font-ui);
 }
 .scene-back:hover { background: #365b49; }
-#chart-dialog { width: min(66rem, 94vw); padding-bottom: 1rem; }
-.chart-layout { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(14rem, 1fr); gap: 1rem; align-items: start; margin-top: .9rem; }
-.chart-paper { position: relative; border: 1px solid var(--control-line); }
-.chart-paper img { width: 100%; height: auto; display: block; }
-.chart-paper button {
-  position: absolute; transform: translate(-50%, -50%); min-height: 44px; padding: .2rem .55rem;
-  border: 1px solid var(--control-line); border-radius: .3rem; background: var(--panel); color: var(--ink); cursor: pointer; font: 700 .85rem var(--font-title);
-}
-.chart-paper button[data-landmark="weir"] { left: 21%; top: 45%; }
-.chart-paper button[data-landmark="ford"] { left: 55%; top: 67%; }
-.chart-paper button[data-landmark="bridge"] { left: 80%; top: 89%; }
-.chart-paper button:disabled { cursor: default; }
-.chart-paper button[data-found] { background: var(--bronze); color: white; }
-.chart-notes h3 { font: 700 1.22rem var(--font-title); }
-.chart-notes p { margin-block: .5rem; line-height: 1.65; }
-#chart-feedback { padding: .5rem .7rem; background: var(--bronze-pale); }
-@media (max-width: 48rem) {
-  .chart-layout { grid-template-columns: minmax(0, 1fr); gap: .7rem; }
-}
 .deed-sheet { border-block: 1px solid var(--control-line); padding: .85rem 0 .95rem; margin-top: 1.05rem; }
 .letter-title,.local-head,.ledger-head,.atlas-footer { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
 .letter-title .field-label, #deed-state { color: var(--seal); }
@@ -170,7 +151,6 @@ button:hover:not(:disabled) { text-decoration-color: currentColor; }
 .local-actions .command-primary { border-color: #2c4638; background: #2c4638; }
 .atlas-footer { display: flex; flex-wrap: wrap; padding: 1rem 0 2rem; font-size: .83rem; color: var(--muted); }
 .game { padding-top: 1.2rem; }
-.masthead button { padding: 0; color: var(--bronze); }
 .arena-art[data-foe="sluice"] { --scene: url("art/locations/sluice.webp"); background-position: right 45%; }
 .arena-art[data-foe="sluice"]:is([data-gesture="attack"],[data-gesture="interrupted"]) .furnace-effect { width: 1.35rem; height: 1.35rem; border: 4px double #b78a48; border-radius: 50%; background: #4f432d; }
 dialog { border: 1px solid var(--control-line); border-top: 4px solid var(--bronze); padding: 0 1.35rem 1.35rem;

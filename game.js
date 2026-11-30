@@ -13,6 +13,10 @@
   let sceneOpen = false;
   let scenePoint = null;
   let routeQuest = null;
+  let atlasReturn = null;
+  let chartOpen = false;
+  let story = null;
+  let fieldReceipt = null;
   let panel = "";
   let bagCategory = "gear";
   let bagItem = null;
@@ -25,6 +29,7 @@
   let trialMotion = null;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const fullAtlas = matchMedia("(min-width: 64rem) and (min-height: 34rem)");
+  const compactStalls = matchMedia("(max-width: 48rem), (max-width: 63.999rem) and (orientation: landscape) and (max-height: 34rem)");
   const trialDialog = $("trial-dialog");
   const localScenes = {
     canal: {
@@ -107,6 +112,10 @@
     sceneOpen = Object.hasOwn(localScenes, state.place);
     scenePoint = null;
     routeQuest = null;
+    atlasReturn = null;
+    chartOpen = false;
+    story = null;
+    fieldReceipt = null;
   }
   function save() {
     if (!activeSlot) return;
@@ -130,8 +139,6 @@
       return true;
     }
     closeDialog("reset-dialog");
-    closeDialog("story-dialog");
-    closeDialog("chart-dialog");
     closeDialog("trial-dialog");
     load(data, entry);
     render();
@@ -150,8 +157,26 @@
     return node;
   }
   const heroTemplate = $("hero-art");
-  for (const mount of document.querySelectorAll("[data-hero-art]")) {
-    mount.append(heroTemplate.content.cloneNode(true));
+  function heroImage(face, small = false) {
+    return `art/characters/thanos-${small ? "avatar" : "portrait"}-${face}.webp`;
+  }
+  function mountHero(mount, small = false) {
+    if (mount.querySelector(".hero-portrait")) return;
+    const portrait = heroTemplate.content.cloneNode(true);
+    for (const photo of portrait.querySelectorAll("img")) photo.src = heroImage(photo.dataset.face, small);
+    mount.append(portrait);
+  }
+  function loadArt(id) {
+    const image = $(id);
+    if (!image.hasAttribute("src")) image.src = image.dataset.src;
+  }
+  const warmImages = new Map();
+  function warmArt(source) {
+    if (warmImages.has(source)) return;
+    const image = new Image();
+    image.fetchPriority = "low";
+    image.src = source;
+    warmImages.set(source, image);
   }
   function thanosHearingReply() {
     if (state.inventory.diagnosis) return ["smug", "这回验单上有签名。谁要再收钱，先把制造人和赔款人请来。"];
@@ -164,7 +189,7 @@
   function actionButton(option, primary = false) {
     const btn = el("button", undefined, primary ? "command command-primary" : "command");
     btn.type = "button"; btn.dataset.action = option.id; btn.disabled = !!option.disabled;
-    if (["advance", "alignChart", "readChart"].includes(option.id)) btn.setAttribute("aria-haspopup", "dialog");
+    if (option.id === "advance") btn.setAttribute("aria-haspopup", "dialog");
     if (option.kind === "discovery") btn.classList.add("discovery-command");
     const name = option.kind === "discovery" ? "见闻 · " + option.name : option.name;
     btn.append(el("span", name, "command-name"), el("span", option.desc, "command-description"));
@@ -228,8 +253,11 @@
   new ResizeObserver(layoutTrail).observe($("atlas-map"));
   function renderAtlas() {
     renderTips();
-    const chartArt = $("chart-art");
-    if ((state.inventory.gatePrint || state.inventory.loftSlip) && !chartArt.hasAttribute("src")) chartArt.src = chartArt.dataset.src;
+    for (const mount of $("atlas-view").querySelectorAll("[data-hero-art]")) mountHero(mount, true);
+    if (state.inventory.gatePrint || state.inventory.loftSlip) {
+      loadArt("chart-art");
+      loadArt("archive-art");
+    }
     const here = selected === state.place;
     const scene = here ? localScenes[selected] : null;
     const inScene = Boolean(scene && sceneOpen);
@@ -237,6 +265,11 @@
     const place = World.places[selected];
     const preview = here ? state : structuredClone(state);
     if (!here) World.travel(preview, selected);
+    if (localScenes[selected]) loadArt(selected + "-art");
+    if (selected === "village" && ["ready", "meeting"].includes(FirstRain.stage(preview))) loadArt("shelter-art");
+    if (inScene && selected === "canal" && scenePoint === "arena") {
+      for (const source of ["art/locations/sluice-trial-ground.webp", "art/locations/thor-inspection.webp", heroImage("stern"), heroImage("laugh")]) warmArt(source);
+    }
     const visitDay = preview.day;
     const visitors = Object.entries(World.people).filter(([id]) => World.locationOf(id, visitDay, preview) === selected);
     $("day").textContent = `第 ${state.day} 日`;
@@ -297,6 +330,8 @@
     $("place-vignette").dataset.site = selected;
     $("place-tag").textContent = point ? place.name : place.tag;
     const marketPoint = point && selected === "town" && scenePoint !== "loft" ? scenePoint : null;
+    $("local-sheet").toggleAttribute("data-stall", Boolean(marketPoint));
+    $("stall-close").hidden = !marketPoint;
     $("place-lore").hidden = Boolean(marketPoint);
     $("place-lore").textContent = point?.lore || World.describe(preview, selected);
     $("visitors").textContent = `${here ? "今日在场" : "抵达时在场"}　${visitors.map(([,p]) => p.name).join("、") || "暂无熟人"}`;
@@ -329,7 +364,14 @@
       ? actions.find(a => a.id === target.action && !a.disabled) : !here && actions.find(a => a.id === "travel"));
     const first = guided || actions.find(a => !a.disabled);
     if (guided) actions = [guided, ...actions.filter(a => a !== guided)];
-    $("local-actions").replaceChildren(...actions.map(a => actionButton(a, a === first)));
+    const controls = actions.map(a => actionButton(a, a === first));
+    $("local-actions").replaceChildren(...controls);
+    if (here && fieldReceipt && !$("market-panel").querySelector(".field-receipt")) {
+      const receipt = fieldReceiptNode();
+      const action = controls.find(button => button.dataset.action === fieldReceipt.action);
+      if (action) action.after(receipt);
+      else $("local-actions").prepend(receipt);
+    }
     $("identity").textContent = `灭霸　·　${World.realm(state)}　·　${state.stones} 灵石`;
     $("save-status").textContent = saveMessage;
   }
@@ -340,6 +382,7 @@
   }
   function renderBattle() {
     renderTips();
+    mountHero($("arena-art").querySelector(".hero-stage"));
     const b = state.battle, foe = Encounters.foes[b.id], info = Encounters.forecast(b, state);
     const won = b.outcome === "victory", lost = b.outcome === "defeat";
     $("battle-save-note").hidden = !!b.outcome;
@@ -358,8 +401,8 @@
       b.effect === "interrupt" ? "这一步先免了。你接着念。" :
       b.health <= b.maxHealth * .4 ? "等会儿，我领子都被你打歪了。" : "";
     $("battle-reply").textContent = remark ? `灭霸：「${remark}」` : "";
-    $("battle-place").textContent = foe.place; $("enemy-name").textContent = foe.title;
-    const returnTo = sceneOpen ? World.places[state.place].name : "山河图";
+    $("enemy-name").textContent = foe.title;
+    const returnTo = sceneOpen ? localScenes[state.place]?.points[scenePoint]?.name || World.places[state.place].name : "山河图";
     $("leave-battle").textContent = "← 回" + returnTo;
     $("enemy-meter-label").textContent = b.id === "thor" ? "架势" : "外壳";
     $("furnace-art").hidden = b.id !== "furnace"; $("round-number").textContent = `第 ${b.round} 回合`;
@@ -392,11 +435,16 @@
   function render() {
     cancelCrossing();
     stopPlayback();
-    $("game-binding").hidden = !activeSlot;
+    $("game-binding").hidden = !activeSlot || chartOpen || Boolean(story);
     $("battle-view").hidden = !activeSlot || !state.battle;
-    $("atlas-view").hidden = !activeSlot || !!state.battle;
+    $("atlas-view").hidden = !activeSlot || !!state.battle || chartOpen || Boolean(story);
+    $("chart-view").hidden = !activeSlot || !chartOpen;
+    $("story-view").hidden = !activeSlot || !story;
     if (!activeSlot) return;
-    if (state.battle) renderBattle(); else renderAtlas();
+    if (chartOpen) renderChart();
+    else if (story) renderStory();
+    else if (state.battle) renderBattle();
+    else renderAtlas();
   }
   function cancelCrossing() {
     if (!crossing) return;
@@ -420,11 +468,56 @@
   function enterScene(node) {
     if (!reducedMotion.matches) node.animate([{ opacity: .25 }, { opacity: 1 }], { duration: 170 });
   }
+  function cutScene(swap, artwork, anchor) {
+    if (reducedMotion.matches) { swap(); return; }
+    const shade = $("scene-shade");
+    for (const animation of shade.getAnimations()) animation.cancel();
+    if (artwork) {
+      const rect = artwork.getBoundingClientRect();
+      const marker = anchor?.getBoundingClientRect();
+      const origin = marker?.width ? `${marker.x + marker.width / 2 - rect.x}px ${marker.y + marker.height / 2 - rect.y}px` : "center";
+      artwork.animate([{ scale: 1, transformOrigin: origin }, { scale: 1.085, transformOrigin: origin }], { duration: 175, easing: "ease-in" });
+    }
+    transition(shade, [{ opacity: 0 }, { opacity: 1 }], 175, () => {
+      swap();
+      if (!reducedMotion.matches) shade.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 190, easing: "ease-out" });
+    });
+  }
+  function rememberAtlas(action) {
+    atlasReturn = { action, scroll: window.scrollY, sheet: $("local-sheet").scrollTop };
+  }
+  function restoreAtlas(action) {
+    const previous = atlasReturn;
+    atlasReturn = null;
+    if (previous) {
+      window.scrollTo(0, previous.scroll);
+      $("local-sheet").scrollTop = previous.sheet;
+    }
+    focusAction("local-sheet", action || previous?.action, "place-name");
+  }
   function focusAction(container, id, fallback) {
     const btn = [...$(container).querySelectorAll("button")].find(b => b.dataset.action === id && !b.disabled);
     (btn || $(fallback)).focus({ preventScroll: true });
   }
-  const chartDialog = $("chart-dialog");
+  const chartView = $("chart-view");
+  function openChart(action) {
+    rememberAtlas(action);
+    cutScene(() => {
+      chartOpen = true;
+      render();
+      window.scrollTo(0, 0);
+      $("chart-title").focus({ preventScroll: true });
+    }, $("atlas-map"), $("atlas-map").querySelector('[data-place="academy"]'));
+  }
+  function closeChart() {
+    if (!chartOpen || crossing || checkForNewerSave()) return;
+    cutScene(() => {
+      chartOpen = false;
+      render();
+      const stage = CanalChart.stage(state);
+      restoreAtlas(stage === "archive" ? "alignChart" : stage === "choose" ? "readChart" : null);
+    });
+  }
   function renderChart() {
     const stage = CanalChart.stage(state);
     const searching = stage === "archive";
@@ -434,47 +527,40 @@
     $("chart-clue").textContent = World.items[item][1];
     $("chart-feedback").textContent = searching ? "照凭证上的水势，在图里点出七号渡口。" :
       stage === "choose" ? CanalChart.finding : state.journal[0].text;
-    for (const marker of chartDialog.querySelectorAll("[data-landmark]")) {
+    for (const marker of chartView.querySelectorAll("[data-landmark]")) {
       const found = !searching && marker.dataset.landmark === "ford";
       marker.toggleAttribute("data-found", found);
       marker.hidden = !searching && !found;
       marker.disabled = !searching;
-      if (marker.dataset.landmark === "ford") marker.textContent = found ? "七号 · 雁回渡" : "沙洲浅滩";
+      if (marker.dataset.landmark === "ford") marker.firstElementChild.textContent = found ? "七号 · 雁回渡" : "沙洲浅滩";
     }
     const choices = stage === "choose" ? World.orders(state).filter(a => a.id === "fileChart" || a.id === "copyChart") : [];
     $("chart-choices").replaceChildren(...choices.map(a => actionButton(a)));
   }
-  chartDialog.addEventListener("click", e => {
+  chartView.addEventListener("click", e => {
     const button = e.target.closest("button");
-    if (!button || !chartDialog.open || checkForNewerSave()) return;
-    if (button.id === "chart-close") { chartDialog.close(); return; }
+    if (!button || !chartOpen || crossing || checkForNewerSave()) return;
+    if (button.id === "chart-close") { closeChart(); return; }
     const mark = button.dataset.landmark;
     if (mark && mark !== "ford") {
       $("chart-feedback").textContent = mark === "weir" ? "木闸横拦整条河。再往河岔找，看看哪里能踩石头过水。" : "桥东的船是从拱洞下穿过去的。夹在卷里的渡口没有桥，行人得自己试水深。";
       return;
     }
     if (!World.act(state, mark === "ford" ? "alignChart" : button.dataset.action)) return;
-    save(); render(); renderChart();
+    save(); renderChart();
     $("chart-feedback").focus({ preventScroll: false });
   });
-  chartDialog.addEventListener("close", () => {
-    if (activeSlot && state.place === "academy" && !state.battle && !document.querySelector("dialog[open]")) {
-      focusAction("local-sheet", CanalChart.stage(state) === "archive" ? "alignChart" : "readChart", "latest");
-    }
-  });
-  const storyDialog = $("story-dialog");
   const storyPortraits = {
     stark: "art/characters/stark-mj.webp",
     elder: "art/characters/elder-mj.webp",
   };
-  let story = null;
   const isRainChoice = order => order.id === "chooseLock" || order.id === "chooseSeed";
   function renderStory() {
     const line = story.lines[story.index];
     const hero = line.speaker === "thanos";
     const decision = story.index === story.lines.length - 1;
     const face = line.smile ? "laugh" : "stern";
-    $("story-hero-photo").src = `art/characters/thanos-campus-${face}.png`;
+    $("story-hero-photo").src = heroImage(face);
     $("story-partner-photo").src = storyPortraits[line.partner];
     $("story-hero").dataset.speaking = String(hero);
     $("story-partner").dataset.speaking = String(!hero);
@@ -490,49 +576,64 @@
     if (FirstRain.stage(preview) === "ready" && !World.act(preview, "readRain")) return;
     const choices = World.orders(preview).filter(isRainChoice);
     if (!choices.length) return;
-    story = { lines: FirstRain.shelterLines(preview), index: 0 };
-    $("story-choices").replaceChildren(...choices.map(choice => actionButton(choice)));
-    renderStory();
-    storyDialog.showModal();
-    $("story-title").focus({ preventScroll: true });
+    rememberAtlas("readRain");
+    fieldReceipt = null;
+    loadArt("shelter-art");
+    warmArt(heroImage("stern"));
+    for (const image of Object.values(storyPortraits)) warmArt(image);
+    cutScene(() => {
+      story = { lines: FirstRain.shelterLines(preview), index: 0 };
+      $("story-choices").replaceChildren(...choices.map(choice => actionButton(choice)));
+      render();
+      window.scrollTo(0, 0);
+      $("story-title").focus({ preventScroll: true });
+    }, $("atlas-map"), $("atlas-map").querySelector('[data-place="village"]'));
+  }
+  function closeShelter() {
+    if (!story || crossing || checkForNewerSave()) return;
+    cutScene(() => {
+      story = null;
+      render();
+      restoreAtlas();
+      if (fieldReceipt) announce(fieldReceipt.text);
+    });
   }
   $("story-next").addEventListener("click", () => {
-    if (!story || story.index >= story.lines.length - 1) return;
+    if (!story || crossing || story.index >= story.lines.length - 1) return;
     story.index++;
     renderStory();
     if (!$("story-choices").hidden) $("story-choices").firstElementChild.focus();
   });
   $("story-prev").addEventListener("click", () => {
-    if (!story || story.index === 0) return;
+    if (!story || crossing || story.index === 0) return;
     story.index--;
     renderStory();
     if ($("story-prev").hidden) $("story-next").focus();
   });
-  $("story-close").addEventListener("click", () => storyDialog.close());
-  storyDialog.addEventListener("close", () => {
-    if (!storyDialog.open) story = null;
-  });
+  $("story-close").addEventListener("click", closeShelter);
   $("story-choices").addEventListener("click", event => {
     const button = event.target.closest("button");
-    if (!button || !storyDialog.open || !story || $("story-choices").hidden || checkForNewerSave()) return;
+    if (!button || !story || crossing || $("story-choices").hidden || checkForNewerSave()) return;
     const next = structuredClone(state);
     if (FirstRain.stage(next) === "ready" && !World.act(next, "readRain")) return;
     if (!World.act(next, button.dataset.action)) return;
+    const before = fieldSnapshot("readRain");
     state = next;
-    storyDialog.close();
-    save(); render();
-    $("latest").focus({ preventScroll: true });
-    announce($("latest").textContent);
+    save();
+    recordFieldReceipt(before);
+    closeShelter();
   });
   function selectPlace(id, questId = null) {
     if (crossing) return;
+    if (id !== selected) fieldReceipt = null;
     routeQuest = questId;
     selected = id; renderAtlas();
     $("local-sheet").scrollTop = 0;
     if (!reducedMotion.matches) $("local-sheet").animate([{ opacity: .72 }, { opacity: 1 }], { duration: 150 });
     if (matchMedia("(max-width: 48rem)").matches) {
       $("place-name").focus({ preventScroll: true });
-      $("local-sheet").scrollIntoView({ block: "start" });
+      if ($("local-sheet").hasAttribute("data-stall")) $("town-scene").scrollIntoView({ block: "start" });
+      else $("local-sheet").scrollIntoView({ block: "start" });
     }
     announce(`${World.places[id].name}。${$("place-context").textContent}。${$("visitors").textContent}`);
   }
@@ -540,18 +641,30 @@
     const place = state.place;
     if (crossing || selected !== place || !localScenes[place]) return;
     const openingScene = $(place + "-scene").hidden;
+    const wasStall = $("local-sheet").hasAttribute("data-stall");
+    if (point !== scenePoint) fieldReceipt = null;
     sceneOpen = true;
     scenePoint = point;
     renderAtlas();
     $("local-sheet").scrollTop = 0;
+    const stall = compactStalls.matches && $("local-sheet").hasAttribute("data-stall");
     if (openingScene) revealLocalScene();
-    else if (point) enterScene($("market-panel").hidden ? $("local-actions") : $("market-panel"));
+    else if (stall && !wasStall && !reducedMotion.matches) {
+      $("local-sheet").animate([{ opacity: .7, transform: "translateY(1.1rem)" }, { opacity: 1, transform: "none" }], { duration: 155, easing: "ease-out" });
+    } else if (point) enterScene($("market-panel").hidden ? $("local-actions") : $("market-panel"));
     if (point && !fullAtlas.matches) {
       $("place-name").focus({ preventScroll: true });
-      $("local-sheet").scrollIntoView({ block: "start" });
+      if (!stall) $("local-sheet").scrollIntoView({ block: "start" });
     }
     announce(point ? localScenes[place].points[point].name : `进入${World.places[place].name}。`);
   }
+  function closeStall() {
+    if (crossing || checkForNewerSave() || !$("local-sheet").hasAttribute("data-stall")) return;
+    const marker = $("town-points").querySelector(`[data-point="${scenePoint}"]`);
+    showLocalScene();
+    marker?.focus({ preventScroll: true });
+  }
+  $("stall-close").addEventListener("click", closeStall);
   function revealLocalScene() {
     const place = state.place;
     const scene = $(place + "-scene");
@@ -585,6 +698,7 @@
       if (crossing || checkForNewerSave()) return;
       sceneOpen = false;
       scenePoint = null;
+      fieldReceipt = null;
       renderAtlas();
       $("local-sheet").scrollTop = 0;
       enterScene($("atlas-map"));
@@ -593,6 +707,34 @@
     });
   }
   const signed = value => value > 0 ? "+" + value : value < 0 ? "−" + Math.abs(value) : "0";
+  function fieldSnapshot(action) {
+    return { action, inventory: { ...state.inventory }, stones: state.stones, quests: Quests.list(state) };
+  }
+  function recordFieldReceipt(before) {
+    const changes = [];
+    const stones = state.stones - before.stones;
+    if (stones) changes.push("灵石 " + signed(stones));
+    for (const id of new Set([...Object.keys(before.inventory), ...Object.keys(state.inventory)])) {
+      const count = (state.inventory[id] || 0) - (before.inventory[id] || 0);
+      if (count) changes.push(World.items[id][0] + " " + signed(count));
+    }
+    const quests = Quests.list(state);
+    const complete = quests.find(task => task.result && before.quests.some(old => old.id === task.id && !old.result));
+    const matched = before.quests.find(task => !task.result &&
+      (task.step?.action === before.action || task.alternatives?.some(step => step.action === before.action)));
+    const next = matched && quests.find(task => task.id === matched.id)?.step;
+    if (complete) changes.push(complete.title + "已完成");
+    else if (next && (next.action !== matched.step?.action || next.place !== matched.step?.place)) {
+      changes.push(`下一步 · ${World.places[next.place].name} · ${next.name}`);
+    }
+    fieldReceipt = changes.length ? { action: before.action, text: changes.join(" · ") } : null;
+  }
+  function fieldReceiptNode() {
+    const receipt = el("p", fieldReceipt.text, "field-receipt");
+    receipt.id = "field-receipt";
+    receipt.tabIndex = -1;
+    return receipt;
+  }
   // Positions are percentages of the portrait, aligned to the seated figure.
   const trialPoints = [[50.5, 63], [50.5, 42], [50, 17.5], [43, 73]];
   const realmMilestones = [
@@ -845,12 +987,7 @@
     if (!button || button.disabled || crossing || checkForNewerSave()) return;
     const id = button.dataset.action;
     if (id === "readRain") { openShelter(); return; }
-    if (id === "alignChart" || id === "readChart") {
-      renderChart();
-      chartDialog.showModal();
-      $("chart-title").focus({ preventScroll: true });
-      return;
-    }
+    if (id === "alignChart" || id === "readChart") { openChart(id); return; }
     if (id === "advance") { openTrial(); return; }
     if (id === "cancel") { selectPlace(state.place); return; }
     if (id === "openLocalScene" || id === "clearScenePoint") {
@@ -863,7 +1000,12 @@
     }
     if (id === "marketBag") { openLedger("bag", "gear", "body"); return; }
     const before = state.deed;
+    const origin = World.places[state.place];
+    const previous = id === "travel" ? null : fieldSnapshot(id);
     if (!(id === "travel" ? World.travel(state, selected) : World.act(state, id))) return;
+    fieldReceipt = null;
+    if (previous && !state.battle) recordFieldReceipt(previous);
+    if (state.battle) rememberAtlas(id);
     selected = state.place; save();
     function arrive() {
       let arrivalStep;
@@ -878,14 +1020,18 @@
       }
       render();
       if (state.battle) {
-        enterScene($("battle-view"));
-        $("case-title").focus(); announce($("case-premise").textContent); return;
+        window.scrollTo(0, 0);
+        $("battle-history").open = false;
+        $("case-title").focus({ preventScroll: true });
+        announce($("case-premise").textContent);
+        return;
       }
       if (before === "pending" && state.deed === "taken") $("latest").textContent += " 第五天已交割，买家接管了灭家的田。";
       if (id === "travel") $("local-sheet").scrollTop = 0;
-      announce($("latest").textContent);
+      announce(fieldReceipt?.text || $("latest").textContent);
       if (arrivalStep) {
         const action = arrivalStep.day > state.day ? "wait" : arrivalStep.action;
+        if (compactStalls.matches && $("local-sheet").hasAttribute("data-stall")) $("town-scene").scrollIntoView({ block: "start" });
         focusAction("local-sheet", action, "place-name");
         document.activeElement.scrollIntoView({ block: "nearest" });
         announce(`抵达${World.places[state.place].name}。${Quests.describe(arrivalStep, state)}。`);
@@ -893,12 +1039,19 @@
       }
       if (id === "travel" && sceneOpen) { revealLocalScene(); return; }
       enterScene($("latest"));
-      focusAction("local-sheet", id === "buyJacket" && scenePoint === "rocket" ? "marketBag" : id, "latest");
+      focusAction("local-sheet", id === "buyJacket" && scenePoint === "rocket" ? "marketBag" : id, fieldReceipt ? "field-receipt" : "latest");
     }
     if (id === "travel") {
       const marker = $("traveler"), dest = World.places[selected];
-      transition(marker, [{ left: marker.style.left, top: marker.style.top }, { left: dest.x + "%", top: dest.y + "%" }], 320, arrive);
-    } else if (state.battle) transition($("atlas-view"), [{ opacity: 1 }, { opacity: .2 }], 145, arrive);
+      const map = $("atlas-map");
+      const x = (dest.x - origin.x) * map.clientWidth / 100, y = (dest.y - origin.y) * map.clientHeight / 100;
+      transition(marker, [{ translate: "0px 0px" }, { translate: `${x}px ${y}px` }], 320, arrive);
+    } else if (state.battle) {
+      const artwork = $("atlas-view").querySelector(".atlas-figure");
+      const point = pointForAction(state.place, id);
+      const anchor = sceneOpen && point ? $(state.place + "-points").querySelector(`[data-point="${point}"]`) : $("atlas-map").querySelector(`[data-place="${state.place}"]`);
+      cutScene(arrive, artwork, anchor);
+    }
     else arrive();
   });
   function clearMotion() {
@@ -925,7 +1078,7 @@
       const choice = $("commands").querySelector("button:not(:disabled)");
       const same = [...$("commands").children].find(b => b.dataset.action === id && !b.disabled);
       if (restoreFocus) (same || choice)?.focus({ preventScroll: true });
-    } else { $("place-name").focus(); announce(state.journal[0].text); }
+    } else { restoreAtlas(); announce(state.journal[0].text); }
   }
   function finishPlayback() {
     if (playback && !checkForNewerSave()) finishBattleAction(playback.id);
@@ -956,6 +1109,7 @@
       $("announcement-description").textContent = text;
       playback.timer = setTimeout(() => {
         if (cue === "tide" || cue === "pill") $("spirit-value").textContent = b.spirit;
+        BattleAudio.play(BattleAudio.cueOf(motion));
         if (impact) {
           meter(impact.stat, impact.value, impact.stat === "health" ? b.maxHealth : Encounters.foes[b.id].armor);
           arena.dataset.impact = impact.amount ? impact.stat : "blocked";
@@ -977,12 +1131,27 @@
     save();
     if (id === "leave") {
       stopPlayback();
-      transition($("battle-view"), [{ opacity: 1 }, { opacity: .2 }], 140, () => {
-        finishBattleAction(id); enterScene($("atlas-view"));
-      });
-    } else if (motions.length && !reducedMotion.matches) playRound(id, motions);
-    else finishBattleAction(id);
+      cutScene(() => finishBattleAction(id), $("arena-art"));
+    } else {
+      if (motions.length) {
+        BattleAudio.unlock();
+        if (!reducedMotion.matches) { playRound(id, motions); return; }
+        const cue = motions.map(BattleAudio.cueOf).filter(Boolean).at(-1);
+        BattleAudio.play(cue);
+      }
+      finishBattleAction(id);
+    }
   }
+  function updateSoundToggles() {
+    for (const button of document.querySelectorAll(".sound-toggle")) {
+      button.setAttribute("aria-pressed", String(BattleAudio.enabled));
+      button.textContent = BattleAudio.enabled ? "音效 开" : "音效 关";
+    }
+  }
+  for (const button of document.querySelectorAll(".sound-toggle")) {
+    button.addEventListener("click", () => { BattleAudio.toggle(); updateSoundToggles(); });
+  }
+  updateSoundToggles();
   $("commands").addEventListener("click", e => { const btn = e.target.closest("button"); if (btn) battleAction(btn.dataset.action); });
   $("leave-battle").addEventListener("click", () => battleAction("leave"));
   $("skip-battle").addEventListener("click", finishPlayback);
@@ -1064,7 +1233,7 @@
     const profile = el("section", undefined, "hero-dossier");
     const portrait = el("div", undefined, "dossier-portrait");
     portrait.setAttribute("aria-hidden", "true");
-    portrait.append(heroTemplate.content.cloneNode(true));
+    mountHero(portrait);
     const identity = el("div", undefined, "dossier-name");
     identity.append(el("h3", "灭霸"), el("p", World.realm(state)));
     const stats = el("dl", undefined, "character-stats");
@@ -1225,6 +1394,7 @@
         if (trade?.disabled) goods.append(el("small", unavailable, "market-unavailable"));
         else if (item === "pill") goods.append(el("small", `战斗中恢复 ${Encounters.pill.recovery} 灵力`));
         row.append(goods, marketButton(id, name, trade && !trade.disabled, label));
+        if (fieldReceipt?.action === id) row.append(fieldReceiptNode());
         panel.append(row);
       }
       return actions.filter(a => a.id !== "sell" && a.id !== "buyPill");
@@ -1261,6 +1431,7 @@
       footer.append(marketButton("buyJacket", "购入校服", buy && !buy.disabled));
     }
     if (footer.childElementCount) panel.append(footer);
+    if (fieldReceipt?.action === "buyJacket") panel.append(fieldReceiptNode());
     return actions.filter(a => a.id !== "buyJacket");
   }
   function itemNote(id) {
@@ -1499,7 +1670,7 @@
     {
       title: "天门闭了三十年",
       art: "art/locations/qingwa-atlas.webp",
-      copy: "天门关得严，凡间的灵气却照旧往低处流。仙盟派人来青瓦郡丈量灵田，说从今往后，每一畦地、每一股水，都要在册子上对得上号。",
+      copy: "人界东部的爱慕杰大陆上，青瓦郡的灵气照旧往低处流。仙盟派人来丈量灵田，说从今往后，每一畦地、每一股水，都要在册子上对得上号。",
     },
     {
       title: "村口贴了新告示",
@@ -1564,8 +1735,12 @@
   function showMenu(page = "home", message = "", focus = true) {
     activeSlot = null;
     opening = null;
+    chartOpen = false;
+    story = null;
+    fieldReceipt = null;
+    atlasReturn = null;
     menuPage = page;
-    for (const id of ["story-dialog", "chart-dialog", "trial-dialog", "ledger", "reset-dialog"]) closeDialog(id);
+    for (const id of ["trial-dialog", "ledger", "reset-dialog"]) closeDialog(id);
     $("prologue-view").hidden = true;
     $("start-view").hidden = false;
     render();
@@ -1586,6 +1761,7 @@
     $("water-voices").open = false;
     $("duel-details").open = false;
     $("local-sheet").scrollTop = 0;
+    $("battle-history").open = false;
     render();
     window.scrollTo(0, 0);
     $(state.battle ? "case-title" : "place-name").focus({ preventScroll: true });
@@ -1675,12 +1851,26 @@
   }
   $("nav-clear").addEventListener("click", () => openReset(activeSlot));
   document.addEventListener("keydown", event => {
-    if (!activeSlot || trialDialog.open || chartDialog.open) return;
+    if (!activeSlot || trialDialog.open) return;
+    if (chartOpen) {
+      if (event.key === "Escape" && !event.repeat) { event.preventDefault(); closeChart(); }
+      return;
+    }
+    if (story) {
+      if (event.key === "Escape" && !event.repeat) { event.preventDefault(); closeShelter(); }
+      return;
+    }
+    if (event.key === "Escape" && !event.repeat && compactStalls.matches &&
+      $("local-sheet").hasAttribute("data-stall") && !document.querySelector("dialog[open]") && !state.battle) {
+      event.preventDefault();
+      closeStall();
+      return;
+    }
     const shortcuts = { b: "bag", j: "journal" };
     const tab = shortcuts[event.key.toLowerCase()];
     if (tab && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey && !event.repeat && !event.isComposing
       && !event.defaultPrevented && !event.target.isContentEditable && !event.target.closest?.("input, textarea, select")
-      && !resetDialog.open && !storyDialog.open && !crossing) {
+      && !resetDialog.open && !crossing) {
       event.preventDefault();
       if ($("ledger").open && panel === tab) $("ledger").close();
       else openLedger(tab);

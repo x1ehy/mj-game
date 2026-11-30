@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="在青瓦郡四处游历，和灭霸一起查田契、修灵脉、斗法器。">
+  <meta name="description" content="从人界东部爱慕杰大陆的青瓦郡出发，和灭霸一起查田契、修灵脉、斗法器。">
   <meta name="theme-color" content="#253e33">
-  <title>青瓦郡 · 爱慕杰修仙志</title>
+  <title>扎啤修仙传</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="atlas.css">
   <link rel="stylesheet" href="character.css?v=battle-motion">
@@ -14,6 +14,8 @@
   <link rel="stylesheet" href="battle-visuals.css">
   <link rel="stylesheet" href="start.css">
   <link rel="stylesheet" href="cultivation.css">
+  <link rel="stylesheet" href="scene-views.css">
+  <link rel="stylesheet" href="field-interactions.css">
   <script src="encounters.js" defer></script>
   <script src="water-case.js" defer></script>
   <script src="first-rain.js" defer></script>
@@ -22,12 +24,13 @@
   <script src="quests.js" defer></script>
   <script src="save-slots.js" defer></script>
   <script src="cultivation-trial.js" defer></script>
+  <script src="battle-audio.js" defer></script>
   <script src="game.js" defer></script>
 </head>
 <body>
   <header class="binding" id="game-binding" hidden>
     <div class="binding-inner">
-      <div class="wordmark"><span class="book-seal" aria-hidden="true">郡</span>爱慕杰修仙志</div>
+      <div class="wordmark"><span class="book-seal" aria-hidden="true">郡</span>扎啤修仙传</div>
       <nav aria-label="行旅手册">
         <button type="button" id="nav-character" aria-haspopup="dialog">人物</button>
         <button type="button" id="nav-bag" aria-haspopup="dialog" aria-keyshortcuts="B">背包 <kbd>B</kbd></button>
@@ -41,8 +44,8 @@
   <main class="start-view" id="start-view" aria-labelledby="start-title" hidden>
     <div class="start-sheet">
       <header class="start-heading">
-        <p class="start-region">青瓦郡</p>
-        <h1 id="start-title" tabindex="-1">爱慕杰修仙志</h1>
+        <p class="start-region">人界东部 · 爱慕杰大陆 · 青瓦郡</p>
+        <h1 id="start-title" tabindex="-1">扎啤修仙传</h1>
         <small id="start-version" class="game-version"></small>
       </header>
       <section id="start-home" aria-label="开始菜单">
@@ -52,6 +55,7 @@
           <button type="button" id="start-new">新开游历</button>
           <button type="button" id="start-slots">选择存档</button>
         </div>
+        <button type="button" id="start-sound" class="sound-toggle" aria-pressed="true">音效</button>
       </section>
       <section id="start-saves" aria-labelledby="save-list-title" hidden>
         <header class="save-list-head">
@@ -87,7 +91,7 @@
         <h1 id="atlas-title">青瓦郡山河图</h1>
         <p id="world-premise">天门闭了三十年。仙盟重划灵脉，灭家的田要在第五日交割。</p>
       </div>
-      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.6.0</small></div>
+      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.6.1</small></div>
     </header>
     <section class="atlas-dispatch" aria-label="追踪任务">
       <div class="quest-heading"><span class="field-label">追踪任务</span><span id="quest-deadline"></span></div>
@@ -105,13 +109,13 @@
           </div>
           <div id="canal-scene" class="local-scene" hidden>
             <div class="scene-board" id="canal-points" role="group" aria-label="废渠交互地点" tabindex="-1">
-              <img class="map-art" src="art/locations/canal-interior.webp" alt="废渠横跨两岸，左岸有药圃，水闸旁立着木轮，右岸有一座石台。" width="1536" height="1024" loading="lazy">
+              <img class="map-art" id="canal-art" data-src="art/locations/canal-interior.webp" alt="废渠横跨两岸，左岸有药圃，水闸旁立着木轮，右岸有一座石台。" width="1536" height="1024">
             </div>
             <button class="scene-back" id="scene-back" type="button">‹ 回山河图</button>
           </div>
           <div id="town-scene" class="local-scene" hidden>
             <div class="scene-board" id="town-points" role="group" aria-label="青瓦镇交互地点" tabindex="-1">
-              <img class="map-art" src="art/locations/town-market.webp" alt="青瓦镇沿河开市，石桥旁有药摊、旧衣摊和茶棚。" width="1536" height="1024" loading="lazy">
+              <img class="map-art" id="town-art" data-src="art/locations/town-market.webp" alt="青瓦镇沿河开市，石桥旁有药摊、旧衣摊和茶棚。" width="1536" height="1024">
             </div>
             <button class="scene-back" type="button">‹ 回山河图</button>
           </div>
@@ -140,7 +144,7 @@
         </section>
       </div>
       <section class="local-sheet" id="local-sheet" aria-labelledby="place-name">
-        <div class="local-head"><span class="field-label" id="place-context"></span><span id="place-tag"></span></div>
+        <div class="local-head"><span class="field-label" id="place-context"></span><span id="place-tag"></span><button type="button" id="stall-close" class="text-button" hidden>收起摊位</button></div>
         <h2 id="place-name" tabindex="-1">灭家村</h2>
         <div id="place-vignette" class="place-vignette" data-site="village" aria-hidden="true"></div>
         <p id="place-lore"></p>
@@ -170,10 +174,12 @@
   </main>
   <main class="game" id="battle-view" hidden>
     <header class="case-header">
-      <p class="masthead"><button type="button" id="leave-battle">← 回山河图</button><span id="battle-place"></span></p>
+      <button type="button" id="leave-battle" class="battle-back">← 回山河图</button>
       <h1 id="case-title" tabindex="-1"></h1>
-      <p class="premise" id="case-premise"></p>
-      <p id="battle-save-note" class="battle-save-note" hidden>读档会回到开战前。结算后会自动存档。</p>
+      <div class="battle-options">
+        <p id="battle-save-note" class="battle-save-note" hidden>读档回到开战前 · 结算后自动存档</p>
+        <button type="button" id="battle-sound" class="sound-toggle" aria-pressed="true">音效</button>
+      </div>
     </header>
 
     <div class="battle" id="battle">
@@ -207,50 +213,60 @@
       </div>
 
       <section class="dispatch" aria-label="选择战斗指令">
-        <div class="announcement" id="announcement" data-tone="neutral">
-          <div class="announcement-heading"><span class="announcement-label" id="announcement-label"></span><h2 id="announcement-title"></h2></div>
-          <p id="announcement-description"></p>
+        <div class="battle-readout">
+          <div class="announcement" id="announcement" data-tone="neutral">
+            <div class="announcement-heading"><span class="announcement-label" id="announcement-label"></span><h2 id="announcement-title"></h2></div>
+            <p id="announcement-description"></p>
+          </div>
         </div>
-        <div class="command-heading"><h2>指令</h2><span id="round-number"></span><p>灵力 <strong id="spirit-value"></strong> / <span id="spirit-max"></span></p><button type="button" id="skip-battle" class="text-button" hidden>跳过动画</button></div>
-        <p class="starter-tip" id="duel-tip" hidden><strong>切磋提示</strong> <span id="duel-tip-copy"></span></p>
-        <div class="commands" id="commands"></div>
-        <p id="battle-reply" class="battle-reply"></p>
-        <p id="duel-result" hidden></p>
-        <details class="match-details" id="duel-details" hidden><summary>查看双方属性</summary><p id="duel-attributes"></p></details>
+        <div class="battle-command-rack">
+          <div class="command-heading"><h2>指令</h2><span id="round-number"></span><p>灵力 <strong id="spirit-value"></strong> / <span id="spirit-max"></span></p><button type="button" id="skip-battle" class="text-button" hidden>跳过动画</button></div>
+          <div class="commands" id="commands"></div>
+        </div>
       </section>
     </div>
 
-    <section class="history" aria-labelledby="history-heading">
-      <h2 id="history-heading">战斗记录</h2>
+    <details class="history" id="battle-history">
+      <summary>战斗记录</summary>
+      <p class="premise" id="case-premise"></p>
+      <p class="starter-tip" id="duel-tip" hidden><strong>切磋提示</strong> <span id="duel-tip-copy"></span></p>
+      <p id="battle-reply" class="battle-reply"></p>
+      <p id="duel-result" hidden></p>
+      <details class="match-details" id="duel-details" hidden><summary>查看双方属性</summary><p id="duel-attributes"></p></details>
       <ol class="history-list" id="history-list" reversed></ol>
-    </section>
+    </details>
   </main>
   <dialog id="ledger" aria-labelledby="ledger-title">
     <header class="ledger-head"><h2 id="ledger-title" tabindex="-1"></h2><button id="close-ledger" type="button">合上</button></header>
     <div id="ledger-content"></div>
     <p id="ledger-feedback" class="screen-reader" role="status"></p>
   </dialog>
-  <dialog id="chart-dialog" aria-labelledby="chart-title">
-    <header class="ledger-head"><div><small>学宫 · 西厢旧档</small><h2 id="chart-title" tabindex="-1">雨后旧渠图</h2></div><button id="chart-close" type="button">合卷</button></header>
+  <main id="chart-view" aria-labelledby="chart-title" hidden>
+    <img id="archive-art" data-src="art/locations/academy-archive.webp" alt="" width="1536" height="1024">
+    <header class="chart-head"><div><small>学宫 · 西厢旧档</small><h1 id="chart-title" tabindex="-1">雨后旧渠图</h1></div><button id="chart-close" type="button">← 合卷回学宫</button></header>
     <div class="chart-layout">
+      <div class="chart-evidence">
+        <h2 id="chart-evidence"></h2><p id="chart-clue"></p>
+      </div>
       <div class="chart-paper" role="group" aria-label="图上的三处遗迹">
         <img id="chart-art" data-src="art/locations/old-canal-chart.webp" alt="一条旧河经过木闸，分流绕过沙洲，在一排踏脚石前汇合，最后流过镇桥。" width="1536" height="1024">
-        <button type="button" data-landmark="weir">旧木闸</button>
-        <button type="button" data-landmark="ford">沙洲浅滩</button>
-        <button type="button" data-landmark="bridge">镇桥</button>
+        <button type="button" class="chart-marker" data-landmark="weir"><span>旧木闸</span></button>
+        <button type="button" class="chart-marker" data-landmark="ford"><span>沙洲浅滩</span></button>
+        <button type="button" class="chart-marker" data-landmark="bridge"><span>镇桥</span></button>
       </div>
       <section class="chart-notes">
-        <h3 id="chart-evidence"></h3><p id="chart-clue"></p>
         <p id="chart-feedback" tabindex="-1" aria-live="polite"></p>
         <div id="chart-choices" class="local-actions"></div>
       </section>
     </div>
-  </dialog>
+  </main>
+  <div id="scene-shade" aria-hidden="true"></div>
 
-  <dialog id="story-dialog" aria-labelledby="story-title">
+  <main id="story-view" aria-labelledby="story-title" hidden>
+    <img id="shelter-art" data-src="art/locations/village-shelter.webp" alt="" width="1536" height="1024">
     <header class="story-head">
-      <h2 id="story-title" tabindex="-1">祠堂檐下</h2>
-      <button type="button" id="story-close">合上</button>
+      <h1 id="story-title" tabindex="-1">祠堂檐下</h1>
+      <button type="button" id="story-close">← 回灭家村</button>
     </header>
     <div class="story-cast" aria-hidden="true">
       <figure class="story-portrait" id="story-hero">
@@ -273,7 +289,7 @@
         <button type="button" id="story-next">继续 <span aria-hidden="true">→</span></button>
       </footer>
     </div>
-  </dialog>
+  </main>
   <dialog id="trial-dialog" aria-labelledby="trial-title">
     <div class="trial-shell">
       <header class="trial-head">
@@ -335,8 +351,8 @@
   </dialog>
   <template id="hero-art">
     <span class="hero-portrait">
-      <img class="hero-photo hero-stern" src="art/characters/thanos-campus-stern.png" width="578" height="444" alt="">
-      <img class="hero-photo hero-laugh" src="art/characters/thanos-campus-laugh.png" width="682" height="722" alt="">
+      <img class="hero-photo hero-stern" data-face="stern" width="578" height="444" alt="">
+      <img class="hero-photo hero-laugh" data-face="laugh" width="682" height="722" alt="">
     </span>
   </template>
   <p class="screen-reader" id="update" role="status" aria-atomic="true"></p>
