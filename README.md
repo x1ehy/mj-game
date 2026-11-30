@@ -16,6 +16,39 @@
 - 新玩法、地图或剧情章节随次版本发布，例如 `v0.2.0`。
 - 准备发布时，在 PR 更新山河图上的版本号。PR 合入 `main` 且 GitHub Pages 部署成功后，给部署对应的提交打同名 Git 标签，并在 GitHub Release 记下更新内容。存档格式独立编号。
 
+## 人工开发指南
+
+### 按改动目标找文件
+
+| 想改什么 | 从哪里改 | 到哪里核对 |
+| --- | --- | --- |
+| 怪物强度、招式与先手 | [encounters.js](encounters.js) 的 `foes` 定义敌方架势、攻防和常规招式，`duelMoves` 与 `planNext` 控制托尔单挑。玩家各境界的基础属性在 `realms`。 | `forecast` 生成预告，`turn` 结算回合。改伤害公式看 `damage`，改单挑先手看 `initiative`。[常规遭遇测试](tests/world.test.js) · [托尔测试](tests/thor.test.js) |
+| 修为、突破与调息 | [world.js](world.js) 的 `breakthroughs` 定义目标境界、所需修为和引气草，`dailyOrders` 处理吐纳与晋级扣费。[cultivation-trial.js](cultivation-trial.js) 的 `routes` 和 `techniques` 定义穴位、气息范围和调息幅度。 | 新增境界时同步检查 `realmNames`、战斗的 `realms` 和 [game.js](game.js) 的星图 `realmMilestones`。[突破测试](tests/cultivation-trial.test.js) |
+| 物品、装备与掉落 | [world.js](world.js) 的 `items` 汇集物品名称和用途，`marketPrices` 管价格，`canalOrders` 管废渠探索掉率，`fight` 处理胜利掉落。[encounters.js](encounters.js) 的 `gear` 管装备槽位、品质和加成。 | [game.js](game.js) 的 `bagCategories` 管背包分类，`itemArt` 选图，装备图放在 [art/items](art/items)。[装备测试](tests/tasks-and-slots.test.js) · [探索测试](tests/exploration.test.js) |
+| 田契、地图行动与人物行程 | [world.js](world.js) 的 `places` 定义地点，`people` 定义日常行程，`locationOf` 结合剧情算出人物实际所在。各地的行动由 `orders` 汇总，`passDay` 推进日期和到期事件。 | 改交割日、行动耗时或人物去向后，检查提前办结、错过期限和事后补救三条路径。[世界规则测试](tests/world.test.js) |
+| 章节剧情与对白 | [water-case.js](water-case.js) 管水案听证日程、证词和裁决。[first-rain.js](first-rain.js) 管祠堂对白 `shelterLines`、抢修或保种分支。[canal-chart.js](canal-chart.js) 管旧渠图线索、凭证和结局。开场两幕的文字与配图在 [game.js](game.js) 的 `prologue`。 | [水案测试](tests/water-case.test.js) · [大雨测试](tests/first-rain.test.js) · [旧渠图测试](tests/canal-chart.test.js) |
+| 任务追踪与地点定位 | [quests.js](quests.js) 的 `list` 根据当前存档生成任务和下一步，`tracked` 选择追踪项。[game.js](game.js) 的 `localScenes` 把行动放到镇内或废渠的具体交互点。 | 从纪事点「定位」，按指引抵达，确认目标行动可选，做完后指引会更新。[任务测试](tests/tasks-and-slots.test.js) |
+| 界面与读档 | [index.html](index.html) 定义页面结构和脚本加载顺序，[game.js](game.js) 连接按钮、场景与存档校验。[save-slots.js](save-slots.js) 读写三个槽位，[world.js](world.js) 的 `fresh`、`upgradeSave`、`resumeSave` 分别处理新档、旧档迁移和恢复游历。 | 人物布局看 [character.css](character.css)，装备图标与品质色看 [exploration.css](exploration.css)，场景切换看 [scene-views.css](scene-views.css)。[存档槽测试](tests/save-slots.test.js) |
+
+### 常见修改怎么落地
+
+- **调一次怪物伤害。** 例如在 `encounters.js` 中搜索「考勤丹炉」，即可找到 `foes` 下的 `furnace` 条目。当前丹炉攻击为 4,200，「喷扣分符」威力为 3,600。对炼气初期、空装、防御 1,200 的灭霸，一次未打断的命中应扣 6,600 体力。改完各打一场，分别验证硬吃伤害和响指打断，并检查战斗预告、血条与回合记录。
+- **加一件普通装备。** 以 `sluiceLeggings`（渠工绑腿）为例，全仓搜索这个 ID，就能串起名称、槽位、加成、图标和获得方式。新物品沿用同一个新 ID 串起上述入口。装备会从 `gear` 自动进入背包分类，材料和丹药需要检查各自的分类列表。若设计为一次性掉落，分别试未命中、首次命中和持有后再次探索，再穿上、换下并读档核对属性。
+- **改一段剧情。** 只改台词可直接找对应章节的对白。若新增选项，在该章节的 `orders` 写出现条件、行动 ID 和结果，再用同一行动 ID 接任务指引及内景交互点。沿每条可选路线走到下一步，在选择前后各读档一次，检查奖励次数、日期和后续对白。可选见闻或隐藏内容按设计决定是否进入任务列表。
+- **保住旧存档。** 物品、境界和章节阶段的内部 ID 会写入存档。只改显示名称时保留 ID。确实要替换 ID 或新增必填字段时，同时检查 `game.js` 的 `validSave` 和对应章节的 `valid`。读取顺序是先校验再迁移，先让旧格式通过校验，再在 `upgradeSave` 中转换。用改动前创建的档案实际续玩，战斗中途刷新应回到开战前。
+
+### 本地验证和提交
+
+在仓库根目录直接打开 `index.html` 即可试玩，自动化测试使用 Node.js 自带的测试运行器。只验证本次改动时可指定测试文件，提交前运行全套。
+
+```sh
+node --test tests/world.test.js tests/exploration.test.js
+node --test
+git diff --check
+```
+
+手动试玩可选一个空槽，保留旧档做兼容检查。涉及画面、装备或对白时，从玩家实际使用的按钮走一遍，在 PC 和手机横屏检查点击区域、返回路径和文字遮挡。提交到开发分支，向 `main` 发起 PR，说明改了哪些规则、用什么存档或路线验证过。合并后的版本与发布步骤见上方「游戏版本」。
+
 ## 游历操作
 
 双击 [index.html](index.html) 打开开始菜单。点「继续游历」回到最近玩的有效存档，或去「选择存档」挑选三个槽位之一。旧版单档沿用原来的存储位置，显示为槽位 1。用同一浏览器从同一地址打开即可续玩。新开游历时可读两幕图文序章，也可跳过，随后从灭家村第 1 日开始。
@@ -47,8 +80,6 @@
 | 谈笔买卖 | 第一日动身去青瓦镇，次日火箭在茶棚。付钱或欠他一株引气草能留耕。买家以后会参与分成。 |
 | 先修炼或战斗 | 去废渠采引气草，积攒 4 修为可突破炼气中期。打赢功德水表能拿分水令，次日到灭家村参加水费听证。 |
 | 看世界自行变化 | 花四天游历或歇脚。若此前无人干预，第五日管事就来收田。之后仍可签佃约，或补齐证据和 2 灵石申诉。 |
-
-世界规则在 [world.js](world.js)，水案的日程、提案和裁决在 [water-case.js](water-case.js)，敌方预告与伤害结算在 [encounters.js](encounters.js)，界面和存档在 [game.js](game.js)。在安装了 Node.js 的开发环境运行 `node --test` 可验证现有路线。
 
 新手提示会在开局、领到草鞋和开始切磋时出现，可以在郡中纪事关闭或恢复。带「见闻」的地点行动会随日子和当地事务变化，完成后奖励自动入包。炼气中期后可继续修炼，累积 12 修为和 3 株引气草可尝试突破至炼气后期。人物页可查看进度。
 
