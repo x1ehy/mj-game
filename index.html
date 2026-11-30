@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="start.css">
   <link rel="stylesheet" href="cultivation.css">
   <link rel="stylesheet" href="scene-views.css">
+  <link rel="stylesheet" href="field-interactions.css">
   <script src="encounters.js" defer></script>
   <script src="water-case.js" defer></script>
   <script src="first-rain.js" defer></script>
@@ -23,6 +24,7 @@
   <script src="quests.js" defer></script>
   <script src="save-slots.js" defer></script>
   <script src="cultivation-trial.js" defer></script>
+  <script src="battle-audio.js" defer></script>
   <script src="game.js" defer></script>
 </head>
 <body>
@@ -53,6 +55,7 @@
           <button type="button" id="start-new">新开游历</button>
           <button type="button" id="start-slots">选择存档</button>
         </div>
+        <button type="button" id="start-sound" class="sound-toggle" aria-pressed="true">音效</button>
       </section>
       <section id="start-saves" aria-labelledby="save-list-title" hidden>
         <header class="save-list-head">
@@ -106,13 +109,13 @@
           </div>
           <div id="canal-scene" class="local-scene" hidden>
             <div class="scene-board" id="canal-points" role="group" aria-label="废渠交互地点" tabindex="-1">
-              <img class="map-art" src="art/locations/canal-interior.webp" alt="废渠横跨两岸，左岸有药圃，水闸旁立着木轮，右岸有一座石台。" width="1536" height="1024" loading="lazy">
+              <img class="map-art" id="canal-art" data-src="art/locations/canal-interior.webp" alt="废渠横跨两岸，左岸有药圃，水闸旁立着木轮，右岸有一座石台。" width="1536" height="1024">
             </div>
             <button class="scene-back" id="scene-back" type="button">‹ 回山河图</button>
           </div>
           <div id="town-scene" class="local-scene" hidden>
             <div class="scene-board" id="town-points" role="group" aria-label="青瓦镇交互地点" tabindex="-1">
-              <img class="map-art" src="art/locations/town-market.webp" alt="青瓦镇沿河开市，石桥旁有药摊、旧衣摊和茶棚。" width="1536" height="1024" loading="lazy">
+              <img class="map-art" id="town-art" data-src="art/locations/town-market.webp" alt="青瓦镇沿河开市，石桥旁有药摊、旧衣摊和茶棚。" width="1536" height="1024">
             </div>
             <button class="scene-back" type="button">‹ 回山河图</button>
           </div>
@@ -141,7 +144,7 @@
         </section>
       </div>
       <section class="local-sheet" id="local-sheet" aria-labelledby="place-name">
-        <div class="local-head"><span class="field-label" id="place-context"></span><span id="place-tag"></span></div>
+        <div class="local-head"><span class="field-label" id="place-context"></span><span id="place-tag"></span><button type="button" id="stall-close" class="text-button" hidden>收起摊位</button></div>
         <h2 id="place-name" tabindex="-1">灭家村</h2>
         <div id="place-vignette" class="place-vignette" data-site="village" aria-hidden="true"></div>
         <p id="place-lore"></p>
@@ -173,7 +176,10 @@
     <header class="case-header">
       <button type="button" id="leave-battle" class="battle-back">← 回山河图</button>
       <h1 id="case-title" tabindex="-1"></h1>
-      <p id="battle-save-note" class="battle-save-note" hidden>读档回到开战前 · 结算后自动存档</p>
+      <div class="battle-options">
+        <p id="battle-save-note" class="battle-save-note" hidden>读档回到开战前 · 结算后自动存档</p>
+        <button type="button" id="battle-sound" class="sound-toggle" aria-pressed="true">音效</button>
+      </div>
     </header>
 
     <div class="battle" id="battle">
@@ -256,10 +262,11 @@
   </main>
   <div id="scene-shade" aria-hidden="true"></div>
 
-  <dialog id="story-dialog" aria-labelledby="story-title">
+  <main id="story-view" aria-labelledby="story-title" hidden>
+    <img id="shelter-art" data-src="art/locations/village-shelter.webp" alt="" width="1536" height="1024">
     <header class="story-head">
-      <h2 id="story-title" tabindex="-1">祠堂檐下</h2>
-      <button type="button" id="story-close">合上</button>
+      <h1 id="story-title" tabindex="-1">祠堂檐下</h1>
+      <button type="button" id="story-close">← 回灭家村</button>
     </header>
     <div class="story-cast" aria-hidden="true">
       <figure class="story-portrait" id="story-hero">
@@ -282,7 +289,7 @@
         <button type="button" id="story-next">继续 <span aria-hidden="true">→</span></button>
       </footer>
     </div>
-  </dialog>
+  </main>
   <dialog id="trial-dialog" aria-labelledby="trial-title">
     <div class="trial-shell">
       <header class="trial-head">
@@ -344,8 +351,8 @@
   </dialog>
   <template id="hero-art">
     <span class="hero-portrait">
-      <img class="hero-photo hero-stern" src="art/characters/thanos-campus-stern.png" width="578" height="444" alt="">
-      <img class="hero-photo hero-laugh" src="art/characters/thanos-campus-laugh.png" width="682" height="722" alt="">
+      <img class="hero-photo hero-stern" data-face="stern" width="578" height="444" alt="">
+      <img class="hero-photo hero-laugh" data-face="laugh" width="682" height="722" alt="">
     </span>
   </template>
   <p class="screen-reader" id="update" role="status" aria-atomic="true"></p>

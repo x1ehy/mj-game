@@ -8,7 +8,7 @@
 
 ## 游戏版本
 
-版本号显示在开始菜单和山河图郡历下方。`v0.6.1` 更名为《扎啤修仙传》，调整战斗首屏，并为战斗和学宫验图增加场景切换。
+版本号显示在开始菜单和山河图郡历下方。`v0.6.1` 更名为《扎啤修仙传》，调整战斗首屏、场景转场和手机摊位交互。交易和任务会在操作旁显示变化，战斗音效可在开始菜单或战斗中关闭。
 
 - 修复问题、小幅调整画面或数值时升补丁号，例如 `v0.1.1`。
 - 新玩法、地图或剧情章节随次版本发布，例如 `v0.2.0`。
@@ -26,7 +26,7 @@
 
 抵达废渠后可在内景点击闸口、渠边药圃和试锤台，分别查看查闸、采药和切磋等行动。任务定位会标出对应地点。点「回山河图」可以继续去别处。切换地图和查看地点都不耗日。
 
-抵达青瓦镇后可在药摊按每株 2 灵石出售引气草，按每枚 2 灵石购买回气丸，成交后余额立即更新。点火箭摊位里的校服可与当前身体装备对比，再花 5 灵石购买。火箭外出时摊位显示去向及预计出摊日。桥头茶棚每天会报钢铁侠的行踪，偶数日可帮茶摊寻找送错的茶。
+抵达青瓦镇后可在药摊按每株 2 灵石出售引气草，按每枚 2 灵石购买回气丸，成交后余额立即更新。点火箭摊位里的校服可与当前身体装备对比，再花 5 灵石购买。火箭外出时摊位显示去向及预计出摊日。桥头茶棚每天会报钢铁侠的行踪，偶数日可帮茶摊寻找送错的茶。手机点摊位后，交易面板在场景下方展开，点「收起摊位」回到集市图。
 
 在地图或战斗中，点击「菜单」可返回开始画面。点击「清除存档」或按 `Shift + Delete` 可打开当前槽位的警告框，也可从选档列表清除指定档位。按 `Esc` 或选「保留存档」可取消。确认清除后回到选档列表。
 
@@ -92,6 +92,15 @@
 开闸之后，从废渠动身回村可乘渡索，当日抵达。保住谷种后，村中公仓会雇人翻晒，一日工钱 2 灵石，失去田契也能做。郡中纪事保留水案判决、汛情进度和钢铁侠与你的这段交情。章节规则在 [first-rain.js](first-rain.js)。
 
 祠堂对话里的钢铁侠和灭建国人像取自灭咩m的同一集，分别裁自约 4:32 和 4:44 的画面。灭霸沿用项目作者提供的蓝白校服截图。[《火箭和钢铁侠准备给灭霸一个生日惊喜》](https://www.bilibili.com/video/BV1oQsE62E1y/)
+
+<details>
+<summary>祠堂雨景背景（内置 ImageGen）</summary>
+
+[祠堂檐下](art/locations/village-shelter.webp) 用于大雨剧情的对话场景。
+
+> Use case: stylized-concept. Wide 3:2 full-bleed scene for a Chinese cultivation role-playing game. View standing under the covered eaves of a humble historic ancestral hall in a riverside Jiangnan village during steady afternoon rain, looking outward past timber posts toward wet stone courtyard and terraced gray tile roofs. Dark wooden beams at top and side, pale desaturated daylight and rainy foothills in upper center. A warm paper lantern hangs under one eave, and some sacks and plain wooden benches are tucked discretely far to the side. Show glistening wet flagstones and fine rain beyond the shelter. Leave the lower half open and quieter behind where the game's dialogue and existing character portraits will go. Detailed rural antique Chinese woodblock watercolor, realistic architectural proportions and material textures, delicate hatched graphite, dark moss greens, water-blurred blue gray, muted warm tan, strong depth. No people, figures, animals, signage, characters, writing, watermark, border or interface.
+
+</details>
 
 <details>
 <summary>田边听证桌场景图（内置 ImageGen）</summary>
@@ -160,7 +169,7 @@
 
 ### 角色美术参考
 
-灭霸穿蓝白校服，形象来自项目作者提供并确认可公开使用的两张校园篇截图。地图、人物档案、听证对白和战斗使用同一组图。战斗中保留到上半身的画幅，小头像聚焦眉眼和下巴纹。[板脸截图](art/characters/thanos-campus-stern.png) · [大笑截图](art/characters/thanos-campus-laugh.png)
+灭霸穿蓝白校服，形象来自项目作者提供并确认可公开使用的两张校园篇截图。地图和听证对白使用原图缩制的小头像，人物档案和战斗使用压缩后的完整画幅。点选目的地查看路线时会提前加载当地场景。[板脸截图](art/characters/thanos-campus-stern.png) · [大笑截图](art/characters/thanos-campus-laugh.png)
 
 战场上，灭霸在左侧迎敌，双方血条在上方，招式排列在场地下方。出手时的前倾姿势和肩臂轮廓参考了校园篇的画面。[《灭霸开大了》](https://www.bilibili.com/video/BV1vFnb6tEs7) · [《灭霸上课太不老实了》](https://www.bilibili.com/video/BV1ZqxN6kETy)
 
