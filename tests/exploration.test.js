@@ -106,6 +106,27 @@ test("salvage opens after clearing the sluice and can yield one fine bracelet", 
   assert.equal(s.inventory.waterBracelet, 1);
 });
 
+test("Rocket's stall forecast follows the hearing and rain assignments", () => {
+  const s = World.fresh();
+  s.place = "town";
+  s.day = 4;
+  assert.deepEqual(World.rocketStall(s), { open: false, where: "village", day: 6 });
+  assert.equal(World.act(s, "buyJacket"), false);
+
+  s.cleared.sluice = true;
+  s.waterCase = { openedDay: 2, outcome: null };
+  const before = structuredClone(s);
+  assert.deepEqual(World.rocketStall(s), { open: true, where: "town", day: 4 });
+  assert.deepEqual(s, before);
+  assert.ok(World.act(s, "wait"));
+  assert.deepEqual(World.rocketStall(s), { open: false, where: "village", day: 7 });
+
+  s.waterCase.outcome = "franchise";
+  s.firstRain = "lock";
+  assert.deepEqual(World.rocketStall(s), { open: false, where: "canal", day: null });
+  assert.equal(World.act(s, "buyJacket"), false);
+});
+
 test("v4 middle realm saves retain gear, quest tracking, and an ongoing fight before advancing", () => {
   const old = World.fresh();
   old.realm = "middle";

@@ -80,6 +80,22 @@ const Quests = ((world, water, rain) => {
         tasks.push({ ...base, step, note: rain.notice(s).text });
       }
     }
+    const chartStage = world.chart.stage(s);
+    if (chartStage) {
+      const chapter = { id: "chart", title: world.chart.title };
+      if (world.chart.endings[chartStage]) tasks.push({ ...chapter, result: world.chart.endings[chartStage] });
+      else {
+        const [action, place, note] = {
+          gate: ["traceGate", "canal", "渡索磨亮了闸石背面，去废渠闸口拓下石纹。"],
+          loft: ["unfoldLoft", "town", "晒过谷的账簿还留在青瓦镇桥头阁楼，去看看夹页。"],
+          archive: ["alignChart", "academy", "带凭证去学宫西厢，在旧渠图上认出七号渡口。"],
+          choose: ["fileChart", "academy", "旧图已经校合。可以交图复勘，也可以留拓片追查北岸。"],
+        }[chartStage];
+        const step = nextAction(s, action, place);
+        if (chartStage === "choose" && step) Object.assign(step, { action: "readChart", name: "决定旧图去向" });
+        tasks.push({ ...chapter, step, note });
+      }
+    }
     tasks.push({ id: "bank", title: "帮灭建国修田埂",
       ...(s.inventory.shoes ? { result: "田埂修好了，踩泥草鞋已收入背包，可穿在鞋子位。" }
         : { step: nextAction(s, "mendBank", "village"), note: "修田埂耗 1 日，报酬是身法 +120 的踩泥草鞋。" }) });
@@ -91,7 +107,7 @@ const Quests = ((world, water, rain) => {
   function tracked(tasks, id) {
     const active = tasks.filter(t => !t.result);
     return active.find(t => t.id === id) || active.find(t => t.id === "land")
-      || active.find(t => t.id === "water") || active.find(t => t.id === "rain") || active[0];
+      || active.find(t => t.id === "water") || active.find(t => t.id === "rain") || active.find(t => t.id === "chart") || active[0];
   }
   function describe(step, s) {
     if (!step) return "";

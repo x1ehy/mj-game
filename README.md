@@ -8,7 +8,7 @@
 
 ## 游戏版本
 
-版本号显示在开始菜单和山河图郡历下方。`v0.4.0` 增加废渠内景、概率装备和新版地点图标。
+版本号显示在开始菜单和山河图郡历下方。`v0.6.0` 接续大雨主线，增加「雨后旧渠图」和任务定位后的抵达指引。
 
 - 修复问题、小幅调整画面或数值时升补丁号，例如 `v0.1.1`。
 - 新玩法、地图或剧情章节随次版本发布，例如 `v0.2.0`。
@@ -25,6 +25,8 @@
 地图的「追踪任务」显示下一步动作、地点和日期。点「定位」可查看路线或找到本地行动，确认动身才会赶路。在郡中纪事可切换要追踪的事，或查看已办结的结果。第五日错过田契交割后仍可申诉。水案会按剩余天数、人物行踪和手中凭据推算还能递交的方案。
 
 抵达废渠后可在内景点击闸口、渠边药圃和试锤台，分别查看查闸、采药和切磋等行动。任务定位会标出对应地点。点「回山河图」可以继续去别处。切换地图和查看地点都不耗日。
+
+抵达青瓦镇后可在药摊按每株 2 灵石出售引气草，按每枚 2 灵石购买回气丸，成交后余额立即更新。点火箭摊位里的校服可与当前身体装备对比，再花 5 灵石购买。火箭外出时摊位显示去向及预计出摊日。桥头茶棚每天会报钢铁侠的行踪，偶数日可帮茶摊寻找送错的茶。
 
 在地图或战斗中，点击「菜单」可返回开始画面。点击「清除存档」或按 `Shift + Delete` 可打开当前槽位的警告框，也可从选档列表清除指定档位。按 `Esc` 或选「保留存档」可取消。确认清除后回到选档列表。
 
@@ -97,6 +99,21 @@
 [田边听证桌](art/locations/water-hearing.webp)
 
 > Wide Chinese woodblock narrative illustration for an absurd cultivation game's rural water hearing. An outdoor battered clerk’s table set on a rice-field embankment, a brass gear from a broken irrigation meter, an abacus, a wooden water measure with a chipped rim, red greasy thumbprints on a blank claim paper. Low side-on three-quarter view, all key props clustered at center, distant teal sluice and curving rice terraces, a little black duck standing importantly on the clerk’s stool like a witness. Carved charcoal line work, muted clay vermilion and mineral green on buff paper, closely observed tactile objects, clear silhouettes, rustic comedy. Wide horizontal panoramic composition, atmospheric mid-morning, suitable as a compact illustrated chapter banner. No typography, no people, no borders, logos, or interface.
+
+</details>
+
+### 雨后旧渠图
+
+完成「青瓦郡的第一场大雨」后，在郡中纪事追踪「雨后旧渠图」。恢复渡索的玩家去废渠闸口，保住公仓的玩家去青瓦镇桥头阁楼。两种结局的已有存档均可直接接续。点任务定位再动身，抵达时会展开对应地点和行动。
+
+带上凭证去学宫西厢，根据石纹或渡钱账辨认七号渡口。可以合卷离开，已经核对的线索会存档。最后自行决定是否把图交给学宫，回村或重访废渠可看到选择带来的变化。
+
+<details>
+<summary>西厢旧渠图配图（内置 ImageGen）</summary>
+
+[西厢案头的水工图](art/locations/old-canal-chart.webp) 上有木闸、踏石和镇桥三处遗迹。交互标记由游戏叠加。
+
+> A single flat antique Chinese county waterworks survey map, historical landscape woodblock print on warm aged pale paper. Landscape 3:2 ratio, straight-on flat full sheet without any surrounding desk or border. Sparse carefully engraved terrain, pale malachite river and ink-black banks. A single river visibly flows from upper left to middle right then lower right. Exactly three unmistakable candidate landmarks, widely spaced. Left around (22%,32%) a straight timber sluice weir with posts crossing the river. Near center (54%,54%) the river splits around a little long gravel islet and rejoins at a clear shallow ford with a row of stepping stones that lead across the water. Lower right around (80%,77%) a substantial single-arched masonry bridge near tiled village roofs. Restrained woodcut-style cartography, hand-tinted washes, fold lines and small weathered corner creases. High legibility from a distance. Plenty of pale paper between landmarks. No writing, numbers, symbols, stamps, compass roses, labels, interface, border, hands, characters, props or text.
 
 </details>
 
@@ -193,6 +210,15 @@
 <summary>本版地图与闸口原画（内置 ImageGen）</summary>
 
 [青瓦郡地图](art/locations/qingwa-atlas.webp) 上的地点标记由网页叠加。[功德水表](art/locations/sluice.webp) 在废渠战斗时出场。
+
+<details>
+<summary>青瓦镇集市底图（内置 ImageGen）</summary>
+
+[青瓦镇集市](art/locations/town-market.webp) 上的药摊、旧衣摊和桥头茶棚分别与场景里的三处交互标记对齐。
+
+> Use case: stylized-concept. Wide 3:2 landscape for a clickable local map of Qingwa Town, an original Chinese cultivation browser RPG. A gently elevated full scene of a small historic market by a single arched stone bridge, complete with antique roof tiles, narrow canal, ancient Jiangnan shopfronts, and a wider worn stone market lane. Place three legible landmarks well apart in this one continuous scene, reserved for game markers. At x about 21%, y about 61% on the left, an open pharmacy stall with a green-gray awning and baskets of herbs set out on the stone. At x about 50%, y about 54% in the middle, a standalone secondhand fabric stall with an ochre awning and a folded blue and white piece of clothing on the table. At x about 79%, y about 63% on the right side near the stone bridge, a tea shelter with a muted rust-colored awning, wooden stools and a small teapot. Make the goods and awnings distinct and give all three landmarks breathing room in the same clear wide image. Restrained antique Chinese woodblock watercolor panorama, fine hatched dark graphite contours, natural architecture and materials, muted river greens, slate roof tiles, moss on stone, aged ivory tones, calm late-morning light. Mountain slopes are visible beyond the river behind the town. No people, animals, writing, symbols, signs, frames, borders, watermark, floating icons or interface.
+
+</details>
 
 <details>
 <summary>废渠内景和渠工装备图（内置 ImageGen）</summary>

@@ -1,7 +1,7 @@
 "use strict";
 
 // Classic scripts also work when the player opens index.html directly from disk.
-const World = ((combat, water, rain) => {
+const World = ((combat, water, rain, chart) => {
   const places = {
     village: { name: "灭家村", x: 22, y: 72, tag: "灵田 · 渡口", desc: "灭建国种了三十年的田。村口石碑新刷了一层白漆，把田主那一栏也刷白了。" },
     town: { name: "青瓦镇", x: 27, y: 36, tag: "集市 · 茶棚", desc: "桥头卖药，桥尾卖药方。火箭在中间支了张桌子，专收两头的介绍费。" },
@@ -13,19 +13,19 @@ const World = ((combat, water, rain) => {
     rocket: { name: "火箭浣熊", job: "掮客", route: ["canal", "town", "town", "village"] },
     stark: { name: "钢铁侠", job: "学宫匠师", route: ["academy", "canal", "academy", "town"] },
   };
-  const jacketPrice = 5;
-  const pillPrice = 2;
+  const marketPrices = { herb: 2, pill: 2, jacket: 5 };
   const slipValue = 4;
   const slipPills = 2;
   const items = {
     ...water.items,
+    ...chart.items,
     witness: ["水脚收条", "灭建国留着的旧收条，背面有当年的田号。"],
     record: ["地册拓片", "学宫旧档里的底册。和水脚收条一对，田主便有名有姓。"],
-    herb: ["引气草", "用于突破境界。在青瓦镇可换 2 灵石，也能用来还火箭的人情。"],
+    herb: ["引气草", `用于突破境界。在青瓦镇可换 ${marketPrices.herb} 灵石，也能用来还火箭的人情。`],
     seal: ["分水令", "引水诀耗 1 灵力，攻击并打断符咒或蓄雷。托尔的贴地横锤仍会落下。"],
     lid: ["裂纹炉盖", "每场首次受击最多抵消体力上限的四成。可主动架盖挡重击，下一回合反震。"],
     shoes: ["踩泥草鞋", "灭建国用旧稻秆编的。帮他修完灭家村的田埂就能拿到。"],
-    jacket: ["补过三回的校服", `里衬缝了三层，肘上还印着上一任主人的班号。火箭在青瓦镇摆摊时卖 ${jacketPrice} 灵石。`],
+    jacket: ["补过三回的校服", `里衬缝了三层，肘上还印着上一任主人的班号。火箭在青瓦镇摆摊时卖 ${marketPrices.jacket} 灵石。`],
     cap: ["丹房护头帽", "学宫库房备着厚毡帽。击败点名的丹炉后可领一顶，防御 +200。"],
     tallyBand: ["点名簿护额", "绑点名簿的旧皮带改成了护额，内衬还垫了半张迟到单。来自丹炉停摆后的学宫窗台。"],
     trousers: ["渡口下田裤", "村口管事缝的厚布裤。修好田埂后可去领，体力上限 +1,200。"],
@@ -34,7 +34,7 @@ const World = ((combat, water, rain) => {
     reedBell: ["渡口铜铃坠", "渡工用旧铃铛做的小坠子，摇一下能听见里面的砂。田有着落后，可在灭家村渡口找到。"],
     waterBracelet: ["水纹护腕", "铜面上刻着一圈细细的水纹。废渠重开后，清理闸脚时偶尔能翻出来。"],
     returnSlip: ["丹房退货单", `可在青瓦镇找火箭换 ${slipValue} 灵石，或在学宫丹房库房换 ${slipPills} 枚${combat.pill.name}。兑过即收回。`],
-    pill: [combat.pill.name, `战斗中占用一回合，恢复 ${combat.pill.recovery} 点灵力。青瓦镇药摊售价 ${pillPrice} 灵石。`],
+    pill: [combat.pill.name, `战斗中占用一回合，恢复 ${combat.pill.recovery} 点灵力。青瓦镇药摊售价 ${marketPrices.pill} 灵石。`],
   };
   const deeds = {
     pending: ["待交割", "仙盟把灭建国的灵田登记成了无主地，第五天由买家接手。"],
@@ -152,6 +152,17 @@ const World = ((combat, water, rain) => {
     const route = people[id].route;
     return route[(day - 1) % route.length];
   }
+  function rocketStall(s) {
+    const where = locationOf("rocket", s.day, s);
+    const open = where === "town";
+    if (open) return { open, where, day: s.day };
+    // The water hearing can override a full rotation, and active rain assignments can keep him away.
+    const horizon = water.term + people.rocket.route.length;
+    for (let day = s.day + 1; day <= s.day + horizon; day++) {
+      if (locationOf("rocket", day, s) === "town") return { open, where, day };
+    }
+    return { open, where, day: null };
+  }
   function localLore(s, place) {
     const ruling = s.waterCase?.outcome;
     if (place === "village") {
@@ -168,8 +179,8 @@ const World = ((combat, water, rain) => {
     return places[place].desc;
   }
   function describe(s, place) {
-    const scene = rain.scene(s, place);
-    return scene || localLore(s, place);
+    const scene = rain.scene(s, place) || localLore(s, place);
+    return scene + chart.scene(s, place);
   }
   function realm(s) { return realmNames[combat.realmId(s)]; }
   function breakthrough(s) {
@@ -228,10 +239,10 @@ const World = ((combat, water, rain) => {
       s.waterCase?.outcome === "franchise" ? "火箭亮出两张免票。「我们说好的是灭家免。你可别领全村来认亲。」" :
       s.cleared.sluice ? "火箭摊开账本。「水费没了，灭家收一茬谷子能多落一枚灵石。我就不收咨询费了。」" : "火箭压低声音。「废渠的水表比我还黑。你让它消停，灭家的田就能多收一份。」"));
     if (s.place !== "town") return;
-    if (!s.inventory.jacket) add("buyJacket", "向火箭买旧校服", `付 ${jacketPrice} 灵石，得补过三回的校服，装备后防御 +600。`, () => {
-      s.stones -= jacketPrice; gain(s, "jacket");
+    if (!s.inventory.jacket) add("buyJacket", "向火箭买旧校服", `付 ${marketPrices.jacket} 灵石，得补过三回的校服，装备后防御 +600。`, () => {
+      s.stones -= marketPrices.jacket; gain(s, "jacket");
       log(s, "火箭把校服往你肩上一披。「三层补丁，洗一遍还能省三件衣服的钱。」");
-    }, s.stones < jacketPrice);
+    }, s.stones < marketPrices.jacket);
     if (s.inventory.returnSlip) add("cashSlip", "找火箭兑退货单", `交回退货单，换 ${slipValue} 灵石。也可去学宫库房换药。`, () => {
       gain(s, "returnSlip", -1); s.stones += slipValue;
       log(s, `火箭盯着单子看了半天。「炉盖都被你拿走了，你退的是哪一部分？」他划掉货号，给了你 ${slipValue} 灵石。`);
@@ -319,13 +330,14 @@ const World = ((combat, water, rain) => {
     });
   }
   function townOrders(s, add) {
-    add("sell", "在药摊卖草", "每株换 2 灵石，当场结清。", () => {
-      gain(s, "herb", -1); s.stones += 2; log(s, "草药铺付了 2 灵石，顺手给引气草改名「上品聚灵芽」。");
+    const { herb, pill } = marketPrices;
+    add("sell", "在药摊卖草", `每株换 ${herb} 灵石，当场结清。`, () => {
+      gain(s, "herb", -1); s.stones += herb; log(s, `草药铺付了 ${herb} 灵石，顺手给引气草改名「上品聚灵芽」。`);
     }, !s.inventory.herb);
-    add("buyPill", "在药摊买回气丸", `付 ${pillPrice} 灵石买 1 枚，战斗中可恢复 1 点灵力。`, () => {
-      s.stones -= pillPrice; gain(s, "pill");
+    add("buyPill", "在药摊买回气丸", `付 ${pill} 灵石买 1 枚，战斗中可恢复 ${combat.pill.recovery} 点灵力。`, () => {
+      s.stones -= pill; gain(s, "pill");
       log(s, "药摊递来一枚回气丸，油纸上写着「嚼完再运功」。");
-    }, s.stones < pillPrice);
+    }, s.stones < pill);
   }
   function dailyOrders(s, add) {
     const next = breakthrough(s);
@@ -362,6 +374,7 @@ const World = ((combat, water, rain) => {
     if (s.battle) return [];
     const result = [];
     const add = (id, name, desc, run, disabled = false, kind) => result.push({ id, name, desc, run, disabled, kind });
+    chart.orders(s, add, log);
     rain.orders(s, add, log, passDay);
     water.orders(s, add, log);
     discoveryOrders(s, add);
@@ -430,10 +443,11 @@ const World = ((combat, water, rain) => {
     if (b.outcome === "defeat") log(s, `灭霸败给${combat.foes[b.id].title}，可以重整旗鼓或回地图。`);
     return true;
   }
-  return { places, people, items, deeds, boundary, realmNames, discoveryIds: Object.keys(discoveries), breakthrough, fresh, realm, relation, describe, armorScale, upgradeSave, resumeSave,
-    locationOf, orders, act, travel, equip, fight, victoryReport };
+  return { places, people, items, deeds, boundary, realmNames, chart, discoveryIds: Object.keys(discoveries), breakthrough, fresh, realm, relation, describe, armorScale, upgradeSave, resumeSave,
+    locationOf, rocketStall, marketPrices, orders, act, travel, equip, fight, victoryReport };
 })(typeof module !== "undefined" && module.exports ? require("./encounters.js") : Encounters,
    typeof module !== "undefined" && module.exports ? require("./water-case.js") : WaterCase,
-   typeof module !== "undefined" && module.exports ? require("./first-rain.js") : FirstRain);
+   typeof module !== "undefined" && module.exports ? require("./first-rain.js") : FirstRain,
+   typeof module !== "undefined" && module.exports ? require("./canal-chart.js") : CanalChart);
 
 if (typeof module !== "undefined" && module.exports) module.exports = World;
