@@ -122,6 +122,25 @@ button:hover:not(:disabled) { text-decoration-color: currentColor; }
   background: #233b32; color: #fff2d8; cursor: pointer; font: 700 .85rem var(--font-ui);
 }
 .scene-back:hover { background: #365b49; }
+#chart-dialog { width: min(66rem, 94vw); padding-bottom: 1rem; }
+.chart-layout { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(14rem, 1fr); gap: 1rem; align-items: start; margin-top: .9rem; }
+.chart-paper { position: relative; border: 1px solid var(--control-line); }
+.chart-paper img { width: 100%; height: auto; display: block; }
+.chart-paper button {
+  position: absolute; transform: translate(-50%, -50%); min-height: 44px; padding: .2rem .55rem;
+  border: 1px solid var(--control-line); border-radius: .3rem; background: var(--panel); color: var(--ink); cursor: pointer; font: 700 .85rem var(--font-title);
+}
+.chart-paper button[data-landmark="weir"] { left: 21%; top: 45%; }
+.chart-paper button[data-landmark="ford"] { left: 55%; top: 67%; }
+.chart-paper button[data-landmark="bridge"] { left: 80%; top: 89%; }
+.chart-paper button:disabled { cursor: default; }
+.chart-paper button[data-found] { background: var(--bronze); color: white; }
+.chart-notes h3 { font: 700 1.22rem var(--font-title); }
+.chart-notes p { margin-block: .5rem; line-height: 1.65; }
+#chart-feedback { padding: .5rem .7rem; background: var(--bronze-pale); }
+@media (max-width: 48rem) {
+  .chart-layout { grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+}
 .deed-sheet { border-block: 1px solid var(--control-line); padding: .85rem 0 .95rem; margin-top: 1.05rem; }
 .letter-title,.local-head,.ledger-head,.atlas-footer { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
 .letter-title .field-label, #deed-state { color: var(--seal); }

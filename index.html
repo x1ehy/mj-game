@@ -17,6 +17,7 @@
   <script src="encounters.js" defer></script>
   <script src="water-case.js" defer></script>
   <script src="first-rain.js" defer></script>
+  <script src="canal-chart.js" defer></script>
   <script src="world.js" defer></script>
   <script src="quests.js" defer></script>
   <script src="save-slots.js" defer></script>
@@ -86,7 +87,7 @@
         <h1 id="atlas-title">青瓦郡山河图</h1>
         <p id="world-premise">天门闭了三十年。仙盟重划灵脉，灭家的田要在第五日交割。</p>
       </div>
-      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.5.0</small></div>
+      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.6.0</small></div>
     </header>
     <section class="atlas-dispatch" aria-label="追踪任务">
       <div class="quest-heading"><span class="field-label">追踪任务</span><span id="quest-deadline"></span></div>
@@ -229,6 +230,23 @@
     <div id="ledger-content"></div>
     <p id="ledger-feedback" class="screen-reader" role="status"></p>
   </dialog>
+  <dialog id="chart-dialog" aria-labelledby="chart-title">
+    <header class="ledger-head"><div><small>学宫 · 西厢旧档</small><h2 id="chart-title" tabindex="-1">雨后旧渠图</h2></div><button id="chart-close" type="button">合卷</button></header>
+    <div class="chart-layout">
+      <div class="chart-paper" role="group" aria-label="图上的三处遗迹">
+        <img id="chart-art" data-src="art/locations/old-canal-chart.webp" alt="一条旧河经过木闸，分流绕过沙洲，在一排踏脚石前汇合，最后流过镇桥。" width="1536" height="1024">
+        <button type="button" data-landmark="weir">旧木闸</button>
+        <button type="button" data-landmark="ford">沙洲浅滩</button>
+        <button type="button" data-landmark="bridge">镇桥</button>
+      </div>
+      <section class="chart-notes">
+        <h3 id="chart-evidence"></h3><p id="chart-clue"></p>
+        <p id="chart-feedback" tabindex="-1" aria-live="polite"></p>
+        <div id="chart-choices" class="local-actions"></div>
+      </section>
+    </div>
+  </dialog>
+
   <dialog id="story-dialog" aria-labelledby="story-title">
     <header class="story-head">
       <h2 id="story-title" tabindex="-1">祠堂檐下</h2>

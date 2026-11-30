@@ -8,7 +8,7 @@
 
 ## 游戏版本
 
-版本号显示在开始菜单和山河图郡历下方。`v0.5.0` 增加青瓦镇集市、交易面板和茶棚消息。
+版本号显示在开始菜单和山河图郡历下方。`v0.6.0` 接续大雨主线，增加「雨后旧渠图」和任务定位后的抵达指引。
 
 - 修复问题、小幅调整画面或数值时升补丁号，例如 `v0.1.1`。
 - 新玩法、地图或剧情章节随次版本发布，例如 `v0.2.0`。
@@ -99,6 +99,21 @@
 [田边听证桌](art/locations/water-hearing.webp)
 
 > Wide Chinese woodblock narrative illustration for an absurd cultivation game's rural water hearing. An outdoor battered clerk’s table set on a rice-field embankment, a brass gear from a broken irrigation meter, an abacus, a wooden water measure with a chipped rim, red greasy thumbprints on a blank claim paper. Low side-on three-quarter view, all key props clustered at center, distant teal sluice and curving rice terraces, a little black duck standing importantly on the clerk’s stool like a witness. Carved charcoal line work, muted clay vermilion and mineral green on buff paper, closely observed tactile objects, clear silhouettes, rustic comedy. Wide horizontal panoramic composition, atmospheric mid-morning, suitable as a compact illustrated chapter banner. No typography, no people, no borders, logos, or interface.
+
+</details>
+
+### 雨后旧渠图
+
+完成「青瓦郡的第一场大雨」后，在郡中纪事追踪「雨后旧渠图」。恢复渡索的玩家去废渠闸口，保住公仓的玩家去青瓦镇桥头阁楼。两种结局的已有存档均可直接接续。点任务定位再动身，抵达时会展开对应地点和行动。
+
+带上凭证去学宫西厢，根据石纹或渡钱账辨认七号渡口。可以合卷离开，已经核对的线索会存档。最后自行决定是否把图交给学宫，回村或重访废渠可看到选择带来的变化。
+
+<details>
+<summary>西厢旧渠图配图（内置 ImageGen）</summary>
+
+[西厢案头的水工图](art/locations/old-canal-chart.webp) 上有木闸、踏石和镇桥三处遗迹。交互标记由游戏叠加。
+
+> A single flat antique Chinese county waterworks survey map, historical landscape woodblock print on warm aged pale paper. Landscape 3:2 ratio, straight-on flat full sheet without any surrounding desk or border. Sparse carefully engraved terrain, pale malachite river and ink-black banks. A single river visibly flows from upper left to middle right then lower right. Exactly three unmistakable candidate landmarks, widely spaced. Left around (22%,32%) a straight timber sluice weir with posts crossing the river. Near center (54%,54%) the river splits around a little long gravel islet and rejoins at a clear shallow ford with a row of stepping stones that lead across the water. Lower right around (80%,77%) a substantial single-arched masonry bridge near tiled village roofs. Restrained woodcut-style cartography, hand-tinted washes, fold lines and small weathered corner creases. High legibility from a distance. Plenty of pale paper between landmarks. No writing, numbers, symbols, stamps, compass roses, labels, interface, border, hands, characters, props or text.
 
 </details>
 

@@ -1,7 +1,7 @@
 "use strict";
 
 // Classic scripts also work when the player opens index.html directly from disk.
-const World = ((combat, water, rain) => {
+const World = ((combat, water, rain, chart) => {
   const places = {
     village: { name: "灭家村", x: 22, y: 72, tag: "灵田 · 渡口", desc: "灭建国种了三十年的田。村口石碑新刷了一层白漆，把田主那一栏也刷白了。" },
     town: { name: "青瓦镇", x: 27, y: 36, tag: "集市 · 茶棚", desc: "桥头卖药，桥尾卖药方。火箭在中间支了张桌子，专收两头的介绍费。" },
@@ -18,6 +18,7 @@ const World = ((combat, water, rain) => {
   const slipPills = 2;
   const items = {
     ...water.items,
+    ...chart.items,
     witness: ["水脚收条", "灭建国留着的旧收条，背面有当年的田号。"],
     record: ["地册拓片", "学宫旧档里的底册。和水脚收条一对，田主便有名有姓。"],
     herb: ["引气草", `用于突破境界。在青瓦镇可换 ${marketPrices.herb} 灵石，也能用来还火箭的人情。`],
@@ -178,8 +179,8 @@ const World = ((combat, water, rain) => {
     return places[place].desc;
   }
   function describe(s, place) {
-    const scene = rain.scene(s, place);
-    return scene || localLore(s, place);
+    const scene = rain.scene(s, place) || localLore(s, place);
+    return scene + chart.scene(s, place);
   }
   function realm(s) { return realmNames[combat.realmId(s)]; }
   function breakthrough(s) {
@@ -373,6 +374,7 @@ const World = ((combat, water, rain) => {
     if (s.battle) return [];
     const result = [];
     const add = (id, name, desc, run, disabled = false, kind) => result.push({ id, name, desc, run, disabled, kind });
+    chart.orders(s, add, log);
     rain.orders(s, add, log, passDay);
     water.orders(s, add, log);
     discoveryOrders(s, add);
@@ -441,10 +443,11 @@ const World = ((combat, water, rain) => {
     if (b.outcome === "defeat") log(s, `灭霸败给${combat.foes[b.id].title}，可以重整旗鼓或回地图。`);
     return true;
   }
-  return { places, people, items, deeds, boundary, realmNames, discoveryIds: Object.keys(discoveries), breakthrough, fresh, realm, relation, describe, armorScale, upgradeSave, resumeSave,
+  return { places, people, items, deeds, boundary, realmNames, chart, discoveryIds: Object.keys(discoveries), breakthrough, fresh, realm, relation, describe, armorScale, upgradeSave, resumeSave,
     locationOf, rocketStall, marketPrices, orders, act, travel, equip, fight, victoryReport };
 })(typeof module !== "undefined" && module.exports ? require("./encounters.js") : Encounters,
    typeof module !== "undefined" && module.exports ? require("./water-case.js") : WaterCase,
-   typeof module !== "undefined" && module.exports ? require("./first-rain.js") : FirstRain);
+   typeof module !== "undefined" && module.exports ? require("./first-rain.js") : FirstRain,
+   typeof module !== "undefined" && module.exports ? require("./canal-chart.js") : CanalChart);
 
 if (typeof module !== "undefined" && module.exports) module.exports = World;

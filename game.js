@@ -12,6 +12,7 @@
   let selected = state.place;
   let sceneOpen = false;
   let scenePoint = null;
+  let routeQuest = null;
   let panel = "";
   let bagCategory = "gear";
   let bagItem = null;
@@ -29,7 +30,7 @@
     canal: {
       intro: "查看闸口、渠边药圃和试锤台。",
       points: {
-        gate: { name: "闸口", emblem: "canal", x: 49, y: 45, actions: ["rigGate", "gaugeFlow", "inspectGear", "canalFind", "salvageGate"] },
+        gate: { name: "闸口", emblem: "canal", x: 49, y: 45, actions: ["traceGate", "rigGate", "gaugeFlow", "inspectGear", "canalFind", "salvageGate"] },
         herbs: { name: "渠边药圃", emblem: "herbs", x: 18, y: 63, actions: ["gather", "flowPractice"],
           lore: "引气草贴着石垄长。拨开叶子，还能看见渠工留下的旧物。" },
         arena: { name: "试锤台", emblem: "arena", x: 80, y: 61, actions: ["spar"],
@@ -43,6 +44,9 @@
         rocket: { name: "火箭摊位", emblem: "merchant", x: 49, y: 52,
           actions: ["broker", "pay", "favor", "repay", "talkRocket", "buyJacket", "cashSlip", "signFranchise"] },
         tea: { name: "桥头茶棚", emblem: "tea", x: 83, y: 61, actions: ["bridgeTea"] },
+        loft: { name: "桥头阁楼", emblem: "academy", x: 36, y: 28, actions: ["unfoldLoft", "drySeeds"],
+          available: s => ["loft", "granary"].includes(FirstRain.stage(s)),
+          lore: "阁楼上还留着晒谷用的竹匾。学宫寄放的卷宗顺着木架一直排到屋脊。" },
       },
     },
   };
@@ -71,7 +75,7 @@
     } else if (s.equipped !== null && (typeof s.equipped !== "string" || !Object.hasOwn(Encounters.gear, s.equipped) || !s.inventory[s.equipped])) return false;
     if (!["furnace", "sluice"].every(key => typeof s.cleared[key] === "boolean")) return false;
     if (s.version >= 2 && !WaterCase.valid(s)) return false;
-    if (!FirstRain.valid(s)) return false;
+    if (!FirstRain.valid(s) || !CanalChart.valid(s)) return false;
     if (!Array.isArray(s.journal) || !s.journal.length || !s.journal.every(x => x && isCount(x.day) && typeof x.text === "string")) return false;
     const b = s.battle;
     if (b === null) return true;
@@ -102,6 +106,7 @@
     selected = state.place;
     sceneOpen = Object.hasOwn(localScenes, state.place);
     scenePoint = null;
+    routeQuest = null;
   }
   function save() {
     if (!activeSlot) return;
@@ -126,6 +131,7 @@
     }
     closeDialog("reset-dialog");
     closeDialog("story-dialog");
+    closeDialog("chart-dialog");
     closeDialog("trial-dialog");
     load(data, entry);
     render();
@@ -158,7 +164,7 @@
   function actionButton(option, primary = false) {
     const btn = el("button", undefined, primary ? "command command-primary" : "command");
     btn.type = "button"; btn.dataset.action = option.id; btn.disabled = !!option.disabled;
-    if (option.id === "advance") btn.setAttribute("aria-haspopup", "dialog");
+    if (["advance", "alignChart", "readChart"].includes(option.id)) btn.setAttribute("aria-haspopup", "dialog");
     if (option.kind === "discovery") btn.classList.add("discovery-command");
     const name = option.kind === "discovery" ? "见闻 · " + option.name : option.name;
     btn.append(el("span", name, "command-name"), el("span", option.desc, "command-description"));
@@ -222,6 +228,8 @@
   new ResizeObserver(layoutTrail).observe($("atlas-map"));
   function renderAtlas() {
     renderTips();
+    const chartArt = $("chart-art");
+    if ((state.inventory.gatePrint || state.inventory.loftSlip) && !chartArt.hasAttribute("src")) chartArt.src = chartArt.dataset.src;
     const here = selected === state.place;
     const scene = here ? localScenes[selected] : null;
     const inScene = Boolean(scene && sceneOpen);
@@ -243,6 +251,8 @@
       if (!visible) continue;
       const guidedPoint = target?.place === id && pointForAction(id, target.action);
       $(id + "-points").querySelectorAll("button").forEach(button => {
+        const available = scene.points[button.dataset.point].available;
+        button.hidden = Boolean(available && !available(state));
         button.toggleAttribute("data-quest", button.dataset.point === guidedPoint);
         button.setAttribute("aria-pressed", String(button.dataset.point === scenePoint));
       });
@@ -286,7 +296,7 @@
     $("place-vignette").hidden = inScene;
     $("place-vignette").dataset.site = selected;
     $("place-tag").textContent = point ? place.name : place.tag;
-    const marketPoint = point && selected === "town" ? scenePoint : null;
+    const marketPoint = point && selected === "town" && scenePoint !== "loft" ? scenePoint : null;
     $("place-lore").hidden = Boolean(marketPoint);
     $("place-lore").textContent = point?.lore || World.describe(preview, selected);
     $("visitors").textContent = `${here ? "今日在场" : "抵达时在场"}　${visitors.map(([,p]) => p.name).join("、") || "暂无熟人"}`;
@@ -303,6 +313,10 @@
     if (here && selected === "village" && FirstRain.stage(state) === "meeting") {
       actions = [{ id: "readRain", name: "回祠堂檐下商议", desc: "和钢铁侠、灭建国决定先去哪边救急。" },
         ...actions.filter(order => !isRainChoice(order))];
+    }
+    if (here && selected === "academy" && CanalChart.stage(state) === "choose") {
+      actions = [{ id: "readChart", name: "决定旧图去向", desc: "在西厢展开校合图，选择交图复勘或留拓片追查。" },
+        ...actions.filter(a => a.id !== "fileChart" && a.id !== "copyChart")];
     }
     actions = renderMarket(marketPoint, actions);
     if (point) {
@@ -410,6 +424,44 @@
     const btn = [...$(container).querySelectorAll("button")].find(b => b.dataset.action === id && !b.disabled);
     (btn || $(fallback)).focus({ preventScroll: true });
   }
+  const chartDialog = $("chart-dialog");
+  function renderChart() {
+    const stage = CanalChart.stage(state);
+    const searching = stage === "archive";
+    const clue = state.inventory.gatePrint ? "gatePrint" : "loftSlip";
+    const item = stage === "filed" ? "reviewReceipt" : stage === "copied" ? "borderCopy" : clue;
+    $("chart-evidence").textContent = World.items[item][0];
+    $("chart-clue").textContent = World.items[item][1];
+    $("chart-feedback").textContent = searching ? "照凭证上的水势，在图里点出七号渡口。" :
+      stage === "choose" ? CanalChart.finding : state.journal[0].text;
+    for (const marker of chartDialog.querySelectorAll("[data-landmark]")) {
+      const found = !searching && marker.dataset.landmark === "ford";
+      marker.toggleAttribute("data-found", found);
+      marker.hidden = !searching && !found;
+      marker.disabled = !searching;
+      if (marker.dataset.landmark === "ford") marker.textContent = found ? "七号 · 雁回渡" : "沙洲浅滩";
+    }
+    const choices = stage === "choose" ? World.orders(state).filter(a => a.id === "fileChart" || a.id === "copyChart") : [];
+    $("chart-choices").replaceChildren(...choices.map(a => actionButton(a)));
+  }
+  chartDialog.addEventListener("click", e => {
+    const button = e.target.closest("button");
+    if (!button || !chartDialog.open || checkForNewerSave()) return;
+    if (button.id === "chart-close") { chartDialog.close(); return; }
+    const mark = button.dataset.landmark;
+    if (mark && mark !== "ford") {
+      $("chart-feedback").textContent = mark === "weir" ? "木闸横拦整条河。再往河岔找，看看哪里能踩石头过水。" : "桥东的船是从拱洞下穿过去的。夹在卷里的渡口没有桥，行人得自己试水深。";
+      return;
+    }
+    if (!World.act(state, mark === "ford" ? "alignChart" : button.dataset.action)) return;
+    save(); render(); renderChart();
+    $("chart-feedback").focus({ preventScroll: false });
+  });
+  chartDialog.addEventListener("close", () => {
+    if (activeSlot && state.place === "academy" && !state.battle && !document.querySelector("dialog[open]")) {
+      focusAction("local-sheet", CanalChart.stage(state) === "archive" ? "alignChart" : "readChart", "latest");
+    }
+  });
   const storyDialog = $("story-dialog");
   const storyPortraits = {
     stark: "art/characters/stark-mj.webp",
@@ -472,8 +524,9 @@
     $("latest").focus({ preventScroll: true });
     announce($("latest").textContent);
   });
-  function selectPlace(id) {
+  function selectPlace(id, questId = null) {
     if (crossing) return;
+    routeQuest = questId;
     selected = id; renderAtlas();
     $("local-sheet").scrollTop = 0;
     if (!reducedMotion.matches) $("local-sheet").animate([{ opacity: .72 }, { opacity: 1 }], { duration: 150 });
@@ -792,6 +845,12 @@
     if (!button || button.disabled || crossing || checkForNewerSave()) return;
     const id = button.dataset.action;
     if (id === "readRain") { openShelter(); return; }
+    if (id === "alignChart" || id === "readChart") {
+      renderChart();
+      chartDialog.showModal();
+      $("chart-title").focus({ preventScroll: true });
+      return;
+    }
     if (id === "advance") { openTrial(); return; }
     if (id === "cancel") { selectPlace(state.place); return; }
     if (id === "openLocalScene" || id === "clearScenePoint") {
@@ -807,9 +866,15 @@
     if (!(id === "travel" ? World.travel(state, selected) : World.act(state, id))) return;
     selected = state.place; save();
     function arrive() {
+      let arrivalStep;
       if (id === "travel") {
         sceneOpen = Object.hasOwn(localScenes, state.place);
-        scenePoint = null;
+        if (routeQuest) {
+          const task = Quests.tracked(Quests.list(state), state.trackedQuest);
+          if (task?.id === routeQuest && task.step?.place === state.place) arrivalStep = task.step;
+        }
+        scenePoint = arrivalStep ? pointForAction(state.place, arrivalStep.action) : null;
+        routeQuest = null;
       }
       render();
       if (state.battle) {
@@ -819,6 +884,13 @@
       if (before === "pending" && state.deed === "taken") $("latest").textContent += " 第五天已交割，买家接管了灭家的田。";
       if (id === "travel") $("local-sheet").scrollTop = 0;
       announce($("latest").textContent);
+      if (arrivalStep) {
+        const action = arrivalStep.day > state.day ? "wait" : arrivalStep.action;
+        focusAction("local-sheet", action, "place-name");
+        document.activeElement.scrollIntoView({ block: "nearest" });
+        announce(`抵达${World.places[state.place].name}。${Quests.describe(arrivalStep, state)}。`);
+        return;
+      }
       if (id === "travel" && sceneOpen) { revealLocalScene(); return; }
       enterScene($("latest"));
       focusAction("local-sheet", id === "buyJacket" && scenePoint === "rocket" ? "marketBag" : id, "latest");
@@ -931,7 +1003,7 @@
     gear: { name: "装备", ids: Object.keys(Encounters.gear) },
     material: { name: "材料", ids: ["herb"] },
     consumable: { name: "丹药", ids: ["pill"] },
-    evidence: { name: "凭证", ids: ["witness", "record", ...Object.keys(WaterCase.items), "returnSlip"] },
+    evidence: { name: "凭证", ids: ["witness", "record", ...Object.keys(WaterCase.items), ...Object.keys(CanalChart.items), "returnSlip"] },
   };
   const panelTitles = { character: "人物", bag: "背包", journal: "郡中纪事" };
   const artifactName = id => id ? World.items[id][0] : "未装备";
@@ -1408,7 +1480,7 @@
       sceneOpen = true;
       scenePoint = pointForAction(state.place, task.step.action) || null;
     }
-    selectPlace(task.step.place);
+    selectPlace(task.step.place, task.step.place !== state.place ? task.id : null);
     const id = selected !== state.place ? "travel" : task.step.day > state.day ? "wait" : task.step.action;
     focusAction("local-sheet", id, "place-name");
     $("local-sheet").querySelector(`[data-action="${id}"]`)?.scrollIntoView({ block: "nearest" });
@@ -1493,7 +1565,7 @@
     activeSlot = null;
     opening = null;
     menuPage = page;
-    for (const id of ["story-dialog", "trial-dialog", "ledger", "reset-dialog"]) closeDialog(id);
+    for (const id of ["story-dialog", "chart-dialog", "trial-dialog", "ledger", "reset-dialog"]) closeDialog(id);
     $("prologue-view").hidden = true;
     $("start-view").hidden = false;
     render();
@@ -1603,7 +1675,7 @@
   }
   $("nav-clear").addEventListener("click", () => openReset(activeSlot));
   document.addEventListener("keydown", event => {
-    if (!activeSlot || trialDialog.open) return;
+    if (!activeSlot || trialDialog.open || chartDialog.open) return;
     const shortcuts = { b: "bag", j: "journal" };
     const tab = shortcuts[event.key.toLowerCase()];
     if (tab && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey && !event.repeat && !event.isComposing
