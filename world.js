@@ -17,6 +17,7 @@ const World = ((combat, water, rain, chart) => {
   const slipValue = 4;
   const slipPills = 2;
   const items = {
+    legacyMask: ["神豪口罩", "黑布洗得发灰，一侧用白线绣着山纹。袋里夹了张字条：「耳绳松了，自己打个结。嘉豪留。」"],
     ...water.items,
     ...chart.items,
     witness: ["水脚收条", "灭建国留着的旧收条，背面有当年的田号。"],
@@ -188,6 +189,12 @@ const World = ((combat, water, rain, chart) => {
     return next && { ...next, name: realmNames[next.target] };
   }
   function gain(s, id, count = 1) { s.inventory[id] = (s.inventory[id] || 0) + count; }
+  function receiveLegacy(s) {
+    if (s.battle || s.inventory.legacyMask) return false;
+    gain(s, "legacyMask");
+    log(s, "嘉豪学长把神豪口罩（隐秘）交给了灭霸。人物档案多出一栏豪意值。");
+    return true;
+  }
   function qualityReward(id) { return `${items[id][0]}（${combat.qualities[combat.gear[id].quality]}）`; }
   function relation(s, id) {
     if (id === "elder") return s.deed === "owned" ? "愿替你引荐" : s.deed === "leased" ? "与你合耕" : "同乡";
@@ -444,7 +451,7 @@ const World = ((combat, water, rain, chart) => {
     return true;
   }
   return { places, people, items, deeds, boundary, realmNames, chart, discoveryIds: Object.keys(discoveries), breakthrough, fresh, realm, relation, describe, armorScale, upgradeSave, resumeSave,
-    locationOf, rocketStall, marketPrices, orders, act, travel, equip, fight, victoryReport };
+    locationOf, rocketStall, marketPrices, orders, act, travel, equip, fight, victoryReport, receiveLegacy };
 })(typeof module !== "undefined" && module.exports ? require("./encounters.js") : Encounters,
    typeof module !== "undefined" && module.exports ? require("./water-case.js") : WaterCase,
    typeof module !== "undefined" && module.exports ? require("./first-rain.js") : FirstRain,

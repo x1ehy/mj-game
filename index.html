@@ -91,7 +91,7 @@
         <h1 id="atlas-title">青瓦郡山河图</h1>
         <p id="world-premise">天门闭了三十年。仙盟重划灵脉，灭家的田要在第五日交割。</p>
       </div>
-      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.6.1</small></div>
+      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.6.2</small></div>
     </header>
     <section class="atlas-dispatch" aria-label="追踪任务">
       <div class="quest-heading"><span class="field-label">追踪任务</span><span id="quest-deadline"></span></div>
@@ -261,6 +261,17 @@
     </div>
   </main>
   <div id="scene-shade" aria-hidden="true"></div>
+  <main id="legacy-view" aria-labelledby="legacy-title" hidden>
+    <img id="legacy-art" data-src="art/locations/academy-wall.webp" alt="学宫墙边，戴黑口罩的学长俯在两只倒扣的碗上，双手凌空打碟。">
+    <section class="legacy-account">
+      <h1 id="legacy-title" tabindex="-1">嘉豪学长的传承</h1>
+      <p>墙后扣着两只粗瓷碗。学长闭眼搓了半天碟，灭霸听见隔壁膳堂喊：「用完把碗送回来！」</p>
+      <blockquote>「师弟，你能听见返场。这个位置，该你站了。」</blockquote>
+      <p>他从帽兜里摸出一只备用口罩，郑重地挂在灭霸食指上，抱着碗走了。</p>
+      <div class="legacy-reward"><span class="item-art" data-sheet="mask" aria-hidden="true"></span><div><strong>获得神豪口罩</strong> <span class="equipment-quality" data-quality="secret">隐秘</span><small>头部 · 防御 +1</small></div></div>
+      <button id="legacy-close" type="button">收好口罩，回山河图</button>
+    </section>
+  </main>
 
   <main id="story-view" aria-labelledby="story-title" hidden>
     <img id="shelter-art" data-src="art/locations/village-shelter.webp" alt="" width="1536" height="1024">

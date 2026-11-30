@@ -15,7 +15,7 @@ const Encounters = (() => {
     },
     furnace: {
       title: "考勤丹炉", place: "炼丹房", caseTitle: "你的筑基申请被丹炉驳回了",
-      intro: "丹炉把灭霸的请假单烤成了灰，随即判定他没有请过假。", armor: 12_000, attack: 3600, defense: 1000,
+      intro: "丹炉把灭霸的请假单烤成了灰，随即判定他没有请过假。", armor: 12_000, attack: 4200, defense: 1000,
       challenge: "进炼丹房应考", hit: "拍炉盖", victory: "丹炉散架了", prize: "裂纹炉盖",
       moves: [
         { title: "喷扣分符", power: 3600, heavy: true, hint: "响指能打断喷符。" },
@@ -25,7 +25,7 @@ const Encounters = (() => {
     },
     sluice: {
       title: "功德水表", place: "废渠闸口", caseTitle: "功德水表只收现钱",
-      intro: "水表说河水免费，流动另计。身后的稻田已经裂了三寸。", armor: 14_000, attack: 3000, defense: 1000,
+      intro: "水表说河水免费，流动另计。身后的稻田已经裂了三寸。", armor: 16_000, attack: 3000, defense: 1000,
       challenge: "找功德水表算账", hit: "掀算盘", victory: "闸门开了", prize: "分水令",
       moves: [
         { title: "拨珠算账", exposed: true, hint: "它腾出两只手数珠子，普通攻击可趁虚而入。" },
@@ -44,6 +44,7 @@ const Encounters = (() => {
   const slots = { head: "头部", body: "身体", legs: "裤子", feet: "鞋子", accessory: "配饰", weapon: "武器" };
   const qualities = { common: "凡品", fine: "良品", superior: "极品", immortal: "仙品", legendary: "传说", secret: "隐秘" };
   const gear = {
+    legacyMask: { slot: "head", quality: "secret", stats: { defense: 1 } },
     cap: { slot: "head", quality: "common", stats: { defense: 200 } },
     tallyBand: { slot: "head", quality: "fine", stats: { defense: 100, maxHealth: 900 } },
     jacket: { slot: "body", quality: "fine", stats: { defense: 600 } },
