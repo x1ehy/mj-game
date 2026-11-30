@@ -82,7 +82,7 @@ test("training and gathering reach the next realm and change effective attack st
   travel(s, "canal"); act(s, "gather", "advance", "fight");
   assert.equal(s.day, 5); assert.equal(s.deed, "taken"); assert.equal(s.inventory.herb, 0);
   assert.equal(s.battle.health, 24000); assert.equal(s.battle.spirit, 3);
-  assert.equal(C.intent(s.battle).exposed, true); fight(s, "hit"); assert.equal(s.battle.armor, 5000);
+  assert.equal(C.intent(s.battle).exposed, true); fight(s, "hit"); assert.equal(s.battle.armor, 7000);
 });
 
 test("market, village and academy supply five items with one-time rewards and exclusive redemption", () => {

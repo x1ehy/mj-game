@@ -68,13 +68,33 @@ test("v3 saves migrate each old slot and preserve an in-progress duel exactly", 
   }
 });
 
-test("the six equipment qualities are defined, with the current catalog capped at superior", () => {
+test("ordinary gear ends at superior with one secret head item", () => {
   assert.deepEqual(Object.values(C.qualities), ["凡品", "良品", "极品", "仙品", "传说", "隐秘"]);
   const available = new Set();
-  for (const { quality } of Object.values(C.gear)) {
+  for (const [id, { quality }] of Object.entries(C.gear)) {
     assert.ok(Object.hasOwn(C.qualities, quality));
-    available.add(C.qualities[quality]);
+    if (id !== "legacyMask") available.add(C.qualities[quality]);
   }
+  assert.deepEqual(C.gear.legacyMask, { slot: "head", quality: "secret", stats: { defense: 1 } });
   assert.deepEqual(available, new Set(["凡品", "良品", "极品"]));
   assert.match(W.victoryReport("thor", true), /雷纹铁扣（极品）/);
+});
+
+test("the wall reward survives reload and unequipping and only pays once per slot", () => {
+  const s = W.fresh();
+  const initial = C.attributes(s);
+  assert.ok(W.receiveLegacy(s));
+  assert.equal(s.day, 1);
+  assert.deepEqual(C.attributes(s), initial);
+  assert.ok(W.equip(s, "legacyMask"));
+  assert.deepEqual(C.attributes(s), { ...initial, defense: initial.defense + 1 });
+  const loaded = W.resumeSave(JSON.parse(JSON.stringify(s)));
+  assert.equal(loaded.equipped.head, "legacyMask");
+  assert.ok(W.equip(loaded, "legacyMask"));
+  assert.deepEqual(C.attributes(loaded), initial);
+  const before = structuredClone(loaded);
+  assert.equal(W.receiveLegacy(loaded), false);
+  assert.deepEqual(loaded, before);
+  assert.equal(loaded.inventory.legacyMask, 1);
+  assert.equal(W.fresh().inventory.legacyMask, undefined);
 });

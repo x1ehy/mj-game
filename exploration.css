@@ -179,6 +179,7 @@ body[data-crossing] :is(.binding, #atlas-view, #battle-view) { pointer-events: n
   border: 1px solid #b8ac8f; background: #eee1c5 url("art/items/equipment-atlas.webp") 0 0 / 300% 300% no-repeat;
 }
 .item-art-empty { background: #efe9da; border-style: dashed; }
+.item-art[data-sheet="mask"] { background: #efe2c8 url("art/items/cloth-mask.webp") center / cover no-repeat; }
 .item-art[data-sheet="canal"] { background-image: url("art/items/canal-gear.webp"); background-size: 200% 100%; }
 [data-quality="common"] { --quality-paper: #fff; --quality-ink: #514c40; --quality-line: #b3aa96; }
 [data-quality="fine"] { --quality-paper: #e6eef7; --quality-ink: #254e77; --quality-line: #7698c0; }

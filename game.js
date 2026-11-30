@@ -15,6 +15,8 @@
   let routeQuest = null;
   let atlasReturn = null;
   let chartOpen = false;
+  let legacyOpen = false;
+  let wallTaps = 0;
   let story = null;
   let fieldReceipt = null;
   let panel = "";
@@ -114,6 +116,8 @@
     routeQuest = null;
     atlasReturn = null;
     chartOpen = false;
+    legacyOpen = false;
+    wallTaps = 0;
     story = null;
     fieldReceipt = null;
   }
@@ -435,12 +439,14 @@
   function render() {
     cancelCrossing();
     stopPlayback();
-    $("game-binding").hidden = !activeSlot || chartOpen || Boolean(story);
+    const sceneView = chartOpen || legacyOpen || Boolean(story);
+    $("game-binding").hidden = !activeSlot || sceneView;
     $("battle-view").hidden = !activeSlot || !state.battle;
-    $("atlas-view").hidden = !activeSlot || !!state.battle || chartOpen || Boolean(story);
+    $("atlas-view").hidden = !activeSlot || !!state.battle || sceneView;
+    $("legacy-view").hidden = !activeSlot || !legacyOpen;
     $("chart-view").hidden = !activeSlot || !chartOpen;
     $("story-view").hidden = !activeSlot || !story;
-    if (!activeSlot) return;
+    if (!activeSlot || legacyOpen) return;
     if (chartOpen) renderChart();
     else if (story) renderStory();
     else if (state.battle) renderBattle();
@@ -500,6 +506,40 @@
     (btn || $(fallback)).focus({ preventScroll: true });
   }
   const chartView = $("chart-view");
+  const atlasMap = $("atlas-map");
+  document.addEventListener("click", event => {
+    if (!activeSlot || crossing || state.inventory.legacyMask || event.button !== 0 ||
+        !atlasMap.contains(event.target) || event.target.closest("button") ||
+        !atlasMap.getClientRects().length || document.querySelector("dialog[open]")) {
+      wallTaps = 0;
+      return;
+    }
+    const rect = atlasMap.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width;
+    const y = (event.clientY - rect.top) / rect.height;
+    if (x < .63 || x > .69 || y < .20 || y > .27) { wallTaps = 0; return; }
+    if (++wallTaps < 5) return;
+    wallTaps = 0;
+    if (checkForNewerSave() || !World.receiveLegacy(state)) return;
+    save();
+    rememberAtlas();
+    loadArt("legacy-art");
+    cutScene(() => {
+      legacyOpen = true;
+      render();
+      window.scrollTo(0, 0);
+      $("legacy-title").focus({ preventScroll: true });
+    }, atlasMap);
+  }, true);
+  function closeLegacy() {
+    if (!legacyOpen || crossing || checkForNewerSave()) return;
+    cutScene(() => {
+      legacyOpen = false;
+      render();
+      restoreAtlas();
+    });
+  }
+  $("legacy-close").addEventListener("click", closeLegacy);
   function openChart(action) {
     rememberAtlas(action);
     cutScene(() => {
@@ -1191,7 +1231,8 @@
     const cell = equipmentArt.indexOf(id);
     const canalCell = canalEquipmentArt.indexOf(id);
     art.setAttribute("aria-hidden", "true");
-    if (canalCell !== -1) {
+    if (id === "legacyMask") art.dataset.sheet = "mask";
+    else if (canalCell !== -1) {
       art.dataset.sheet = "canal";
       art.style.backgroundPosition = `${canalCell * 100}% 0`;
     } else if (cell === -1) art.classList.add("item-art-empty");
@@ -1242,6 +1283,7 @@
       [battle ? "灵力" : "灵力上限", battle ? `${battle.spirit} / ${battle.maxSpirit}` : maxSpirit],
       ["攻击", attack], ["防御", defense], ["身法", speed], ["术法威力", technique],
     ];
+    if (state.inventory.legacyMask) values.push(["豪意值", "???/999"]);
     for (const [label, value] of values) {
       const stat = el("div");
       stat.append(el("dt", label), el("dd", value));
@@ -1736,6 +1778,8 @@
     activeSlot = null;
     opening = null;
     chartOpen = false;
+    legacyOpen = false;
+    wallTaps = 0;
     story = null;
     fieldReceipt = null;
     atlasReturn = null;
@@ -1852,6 +1896,10 @@
   $("nav-clear").addEventListener("click", () => openReset(activeSlot));
   document.addEventListener("keydown", event => {
     if (!activeSlot || trialDialog.open) return;
+    if (legacyOpen) {
+      if (event.key === "Escape" && !event.repeat) { event.preventDefault(); closeLegacy(); }
+      return;
+    }
     if (chartOpen) {
       if (event.key === "Escape" && !event.repeat) { event.preventDefault(); closeChart(); }
       return;
