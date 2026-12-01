@@ -34,6 +34,17 @@
   const compactStalls = matchMedia("(max-width: 48rem), (max-width: 63.999rem) and (orientation: landscape) and (max-height: 34rem)");
   const trialDialog = $("trial-dialog");
   const localScenes = {
+    ferry: {
+      intro: "沿码头或踏脚石过河，去北岸看看七号井。",
+      points: {
+        landing: { name: "停航码头", emblem: "ferry", x: 22, y: 63, actions: ["showFerryWrit"],
+          lore: "渡船系在桩上，船工坐在岸边给自己记全勤。", available: s => Boolean(s.inventory.reviewReceipt) },
+        stones: { name: "踏脚石", emblem: "crossing", x: 49, y: 54, actions: ["readFerryStones"],
+          lore: "河中央露着一排石头。几块石头脚边粘着新退下来的泥。", available: s => Boolean(s.inventory.borderCopy) },
+        well: { name: "北岸勘井", emblem: "canal", x: 83, y: 43, actions: ["askWellGuard", "challengeLion", "examineNorthWell"],
+          lore: "石狮抱着班牌守在井口，背后的干渠一路通进山里。", available: s => World.ferry.stage(s) !== "depart" },
+      },
+    },
     canal: {
       intro: "查看闸口、渠边药圃和试锤台。",
       points: {
@@ -82,7 +93,7 @@
     } else if (s.equipped !== null && (typeof s.equipped !== "string" || !Object.hasOwn(Encounters.gear, s.equipped) || !s.inventory[s.equipped])) return false;
     if (!["furnace", "sluice"].every(key => typeof s.cleared[key] === "boolean")) return false;
     if (s.version >= 2 && !WaterCase.valid(s)) return false;
-    if (!FirstRain.valid(s) || !CanalChart.valid(s)) return false;
+    if (!FirstRain.valid(s) || !CanalChart.valid(s) || !World.ferry.valid(s)) return false;
     if (!Array.isArray(s.journal) || !s.journal.length || !s.journal.every(x => x && isCount(x.day) && typeof x.text === "string")) return false;
     const b = s.battle;
     if (b === null) return true;
@@ -287,6 +298,7 @@
     $("map-position").textContent = `灭霸在${World.places[state.place].name}`;
     const quest = Quests.tracked(Quests.list(state), state.trackedQuest);
     const target = quest?.step;
+    $("well-current").hidden = !inScene || selected !== "ferry" || World.ferry.stage(state) !== "done";
     $("atlas-map").hidden = inScene;
     $("atlas-title").textContent = inScene ? place.name : "青瓦郡山河图";
     for (const id of Object.keys(localScenes)) {
@@ -319,6 +331,7 @@
     $("travel-hint").textContent = inScene ? "点场景标记查看行动" : FirstRain.ferry(state, "village") ? "点灭家村 · 乘索当日回村" : "点地名探路 · 赶路耗一日";
     document.querySelectorAll("[data-place]").forEach(pin => {
       const id = pin.dataset.place;
+      pin.hidden = !World.placeAvailable(state, id);
       pin.toggleAttribute("data-quest", quest?.step?.place === id);
       pin.dataset.current = String(id === state.place);
       pin.setAttribute("aria-pressed", String(id === selected));
@@ -344,7 +357,8 @@
     $("local-sheet").toggleAttribute("data-stall", Boolean(marketPoint));
     $("stall-close").hidden = !marketPoint;
     $("place-lore").hidden = Boolean(marketPoint);
-    $("place-lore").textContent = point?.lore || World.describe(preview, selected);
+    $("place-lore").textContent = selected === "ferry" && scenePoint === "well" && World.ferry.stage(state) === "done"
+      ? World.ferry.ending : point?.lore || World.describe(preview, selected);
     $("visitors").textContent = `${here ? "今日在场" : "抵达时在场"}　${visitors.map(([,p]) => p.name).join("、") || "暂无熟人"}`;
     const [latest, previous] = state.journal;
     const dispatch = previous?.kind === "water" && previous.day === latest.day ? " " + previous.text : "";
@@ -671,7 +685,7 @@
     closeShelter();
   });
   function selectPlace(id, questId = null) {
-    if (crossing) return;
+    if (crossing || !World.placeAvailable(state, id)) return;
     if (id !== selected) fieldReceipt = null;
     routeQuest = questId;
     selected = id; renderAtlas();
@@ -734,6 +748,7 @@
   }
   for (const [id, place] of Object.entries(World.places)) {
     const pin = placeMarker("atlas-map", "place", id, place.name, id, place.x, place.y);
+    pin.hidden = !World.placeAvailable(state, id);
     pin.addEventListener("click", () => selectPlace(id));
   }
   for (const [place, scene] of Object.entries(localScenes)) {
@@ -1220,7 +1235,7 @@
     gear: { name: "装备", ids: Object.keys(Encounters.gear) },
     material: { name: "材料", ids: ["herb"] },
     consumable: { name: "丹药", ids: ["pill"] },
-    evidence: { name: "凭证", ids: ["witness", "record", ...Object.keys(WaterCase.items), ...Object.keys(CanalChart.items), "returnSlip"] },
+    evidence: { name: "凭证", ids: ["witness", "record", ...Object.keys(WaterCase.items), ...Object.keys(CanalChart.items), "ferryLog", "ferryGauge", "returnSlip"] },
   };
   const panelTitles = { character: "人物", bag: "背包", journal: "郡中纪事" };
   const artifactName = id => id ? World.items[id][0] : "未装备";
@@ -1240,6 +1255,7 @@
     const canalCell = canalEquipmentArt.indexOf(id);
     art.setAttribute("aria-hidden", "true");
     if (id === "legacyMask") art.dataset.sheet = "mask";
+    else if (id === "dutyTag") art.dataset.sheet = "duty-tag";
     else if (canalCell !== -1) {
       art.dataset.sheet = "canal";
       art.style.backgroundPosition = `${canalCell * 100}% 0`;

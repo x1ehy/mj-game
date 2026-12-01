@@ -13,6 +13,7 @@ const CultivationTrial = (() => {
         { name: "气海", wave: 1, low: 3, high: 6 },
         { name: "膻中", wave: -2, low: 4, high: 6 },
         { name: "百会", wave: 2, low: 4, high: 5 },
+        { name: "归元", wave: 1, low: 4, high: 5 },
       ],
     },
     late: {

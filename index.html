@@ -20,6 +20,7 @@
   <script src="water-case.js" defer></script>
   <script src="first-rain.js" defer></script>
   <script src="canal-chart.js" defer></script>
+  <script src="yanhui-ferry.js" defer></script>
   <script src="world.js" defer></script>
   <script src="quests.js" defer></script>
   <script src="save-slots.js" defer></script>
@@ -91,7 +92,7 @@
         <h1 id="atlas-title">青瓦郡山河图</h1>
         <p id="world-premise">天门闭了三十年。仙盟重划灵脉，灭家的田要在第五日交割。</p>
       </div>
-      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.6.3</small></div>
+      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.7.0</small></div>
     </header>
     <section class="atlas-dispatch" aria-label="追踪任务">
       <div class="quest-heading"><span class="field-label">追踪任务</span><span id="quest-deadline"></span></div>
@@ -117,6 +118,13 @@
           <div id="town-scene" class="local-scene" hidden>
             <div class="scene-board" id="town-points" role="group" aria-label="青瓦镇交互地点" tabindex="-1">
               <img class="map-art" id="town-art" data-src="art/locations/town-market.webp" alt="青瓦镇沿河开市，石桥旁有药摊、旧衣摊和茶棚。" width="1536" height="1024">
+            </div>
+            <button class="scene-back" type="button">‹ 回山河图</button>
+          </div>
+          <div id="ferry-scene" class="local-scene" hidden>
+            <div class="scene-board" id="ferry-points" role="group" aria-label="雁回渡交互地点" tabindex="-1">
+              <img class="map-art" id="ferry-art" data-src="art/locations/yanhui-ferry.webp" alt="旧渡船和棚屋在近岸，踏脚石横过河面，北岸的竹林旁有一口勘井。" width="1536" height="1024">
+              <span id="well-current" aria-hidden="true" hidden><i></i><i></i><i></i></span>
             </div>
             <button class="scene-back" type="button">‹ 回山河图</button>
           </div>

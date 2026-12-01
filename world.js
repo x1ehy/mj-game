@@ -1,8 +1,9 @@
 "use strict";
 
 // Classic scripts also work when the player opens index.html directly from disk.
-const World = ((combat, water, rain, chart) => {
+const World = ((combat, water, rain, chart, ferry) => {
   const places = {
+    ferry: { name: "雁回渡", x: 53, y: 20, tag: "停航旧渡 · 北岸勘井", desc: "空船系在岸边。码头木牌写着「今日停航」，落款刚换成今天。" },
     village: { name: "灭家村", x: 22, y: 72, tag: "灵田 · 渡口", desc: "灭建国种了三十年的田。村口石碑新刷了一层白漆，把田主那一栏也刷白了。" },
     town: { name: "青瓦镇", x: 27, y: 36, tag: "集市 · 茶棚", desc: "桥头卖药，桥尾卖药方。火箭在中间支了张桌子，专收两头的介绍费。" },
     academy: { name: "学宫", x: 78, y: 29, encounter: "furnace", tag: "旧档 · 炼丹房", desc: "仙盟的地册堆在西厢。东厢的丹炉刚学会点名，已经给看火的童子记了三次旷课。" },
@@ -20,6 +21,7 @@ const World = ((combat, water, rain, chart) => {
     legacyMask: ["神豪口罩", "黑布洗得发灰，一侧用白线绣着山纹。袋里夹了张字条：「耳绳松了，自己打个结。嘉豪留。」"],
     ...water.items,
     ...chart.items,
+    ...ferry.items,
     witness: ["水脚收条", "灭建国留着的旧收条，背面有当年的田号。"],
     record: ["地册拓片", "学宫旧档里的底册。和水脚收条一对，田主便有名有姓。"],
     herb: ["引气草", `用于突破境界。在青瓦镇可换 ${marketPrices.herb} 灵石，也能用来还火箭的人情。`],
@@ -382,6 +384,7 @@ const World = ((combat, water, rain, chart) => {
     const result = [];
     const add = (id, name, desc, run, disabled = false, kind) => result.push({ id, name, desc, run, disabled, kind });
     chart.orders(s, add, log);
+    ferry.orders(s, add, log, () => { s.battle = combat.start("wellLion", s); });
     rain.orders(s, add, log, passDay);
     water.orders(s, add, log);
     discoveryOrders(s, add);
@@ -403,8 +406,11 @@ const World = ((combat, water, rain, chart) => {
     order.run(random);
     return true;
   }
+  function placeAvailable(s, to) {
+    return Object.hasOwn(places, to) && (to !== "ferry" || Boolean(s.ferryChapter));
+  }
   function travel(s, to) {
-    if (s.battle || !Object.hasOwn(places, to) || to === s.place) return false;
+    if (s.battle || !placeAvailable(s, to) || to === s.place) return false;
     const crossing = rain.ferry(s, to);
     s.place = to;
     if (!crossing) passDay(s);
@@ -419,6 +425,7 @@ const World = ((combat, water, rain, chart) => {
     return true;
   }
   function victoryReport(id, firstWin = false) {
+    if (id === "wellLion") return `石狮终于把班牌交了出去。${qualityReward("dutyTag")}已收入背包，防御 +200，身法 +80。`;
     if (id === "thor") return firstWin
       ? `托尔把验收章砸在一截废铁上。${qualityReward("buckle")}已收入背包，装备后攻击 +700。`
       : "托尔在验收单上盖了个锤印。回到废渠，可换件装备再来切磋。";
@@ -436,7 +443,10 @@ const World = ((combat, water, rain, chart) => {
     if (action === "retry" && b.outcome === "defeat") { s.battle = combat.start(b.id, s); return true; }
     if (!combat.turn(b, s, action, motions)) return false;
     if (b.outcome === "victory") {
-      if (b.id !== "thor") {
+      if (b.id === "wellLion") {
+        gain(s, "dutyTag");
+        ferry.win(s);
+      } else if (b.id !== "thor") {
         s.cleared[b.id] = true;
         gain(s, b.id === "furnace" ? "lid" : "seal");
       } else if (!s.inventory.buckle) {
@@ -450,11 +460,12 @@ const World = ((combat, water, rain, chart) => {
     if (b.outcome === "defeat") log(s, `灭霸败给${combat.foes[b.id].title}，可以重整旗鼓或回地图。`);
     return true;
   }
-  return { places, people, items, deeds, boundary, realmNames, chart, discoveryIds: Object.keys(discoveries), breakthrough, fresh, realm, relation, describe, armorScale, upgradeSave, resumeSave,
-    locationOf, rocketStall, marketPrices, orders, act, travel, equip, fight, victoryReport, receiveLegacy };
+  return { places, people, items, deeds, boundary, realmNames, chart, ferry, discoveryIds: Object.keys(discoveries), breakthrough, fresh, realm, relation, describe, armorScale, upgradeSave, resumeSave,
+    locationOf, rocketStall, marketPrices, orders, act, placeAvailable, travel, equip, fight, victoryReport, receiveLegacy };
 })(typeof module !== "undefined" && module.exports ? require("./encounters.js") : Encounters,
    typeof module !== "undefined" && module.exports ? require("./water-case.js") : WaterCase,
    typeof module !== "undefined" && module.exports ? require("./first-rain.js") : FirstRain,
-   typeof module !== "undefined" && module.exports ? require("./canal-chart.js") : CanalChart);
+   typeof module !== "undefined" && module.exports ? require("./canal-chart.js") : CanalChart,
+   typeof module !== "undefined" && module.exports ? require("./yanhui-ferry.js") : YanhuiFerry);
 
 if (typeof module !== "undefined" && module.exports) module.exports = World;
