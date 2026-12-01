@@ -111,19 +111,39 @@ const Quests = ((world, water, rain) => {
         tasks.push({ ...chapter, step: nextAction(s, action, place), note });
       }
     }
+    if (ferryStage === "done") {
+      const chapter = { id: "northCase", title: world.north.title };
+      const c = s.northCase;
+      if (s.inventory.northRoster) tasks.push({ ...chapter, result: world.north.ending });
+      else {
+        const weight = c && world.north.weights.find(w => !c.lifted.includes(w.id));
+        const [action, note] = !c ? ["readDemand", "循七号井的纤道去北岸渡务所，在公示栏找寄给灭家的黄单。"]
+          : c.verdict ? ["turnRoster", "催缴单已截回。去渡务柜台翻看底册的下一页。"]
+          : weight ? [weight.id, "到旧秤棚逐个取下砝码，看看空盘读数。也可直接去柜台质疑铜兽。"]
+          : ["contestDemand", "带空秤验单去渡务柜台翻案。"];
+        tasks.push({ ...chapter, step: nextAction(s, action, "northBank"), note,
+          alternatives: c && !c.verdict ? [nextAction(s, "challengeScale", "northBank")].filter(Boolean) : [] });
+      }
+    }
     tasks.push({ id: "bank", title: "帮灭建国修田埂",
       ...(s.inventory.shoes ? { result: "田埂修好了，踩泥草鞋已收入背包，可穿在鞋子位。" }
         : { step: nextAction(s, "mendBank", "village"), note: "修田埂耗 1 日，报酬是身法 +120 的踩泥草鞋。" }) });
     tasks.push({ id: "sluice", title: "重开废渠",
       ...(s.cleared.sluice ? { result: "功德水表已停摆，获得手持法器分水令。" }
         : { step: nextAction(s, "fight", "canal"), note: "打赢功德水表可得分水令。交手不耗郡历。" }) });
+    if (s.place === "academy" || s.alchemyStage) {
+      const side = { id: "alchemy", title: world.alchemy.title };
+      if (s.alchemyStage === "learned") tasks.push({ ...side, result: "已领回气丸丹方。可随时到学宫备用小炉炼丹。" });
+      else tasks.push({ ...side, step: nextAction(s, s.alchemyStage ? "correctScale" : "inspectPills", "academy"),
+        note: "学宫东厢的备用小炉旁，药童正对着一盘焦丹犯愁。" });
+    }
     return tasks;
   }
   function tracked(tasks, id) {
     const active = tasks.filter(t => !t.result);
     return active.find(t => t.id === id) || active.find(t => t.id === "land")
       || active.find(t => t.id === "water") || active.find(t => t.id === "rain") || active.find(t => t.id === "chart")
-      || active.find(t => t.id === "ferry") || active[0];
+      || active.find(t => t.id === "ferry") || active.find(t => t.id === "northCase") || active[0];
   }
   function describe(step, s) {
     if (!step) return "";

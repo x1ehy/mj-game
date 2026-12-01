@@ -226,6 +226,7 @@ body[data-crossing] :is(.binding, #atlas-view, #battle-view) { pointer-events: n
 .place-vignette[data-site="town"] { background-position: 17% 31%; }
 .place-vignette[data-site="academy"] { background-position: 97% 21%; }
 .place-vignette[data-site="canal"] { background-position: 91% 73%; }
+.place-vignette[data-site="northBank"] { background: url("art/locations/north-bank.webp") center 49% / cover; }
 .market-panel {
   margin-block: .75rem .95rem; padding-block: .18rem .36rem; border-block: 1px solid var(--control-line);
 }

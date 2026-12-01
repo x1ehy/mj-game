@@ -15,12 +15,16 @@
   <link rel="stylesheet" href="start.css">
   <link rel="stylesheet" href="cultivation.css">
   <link rel="stylesheet" href="scene-views.css">
+  <link rel="stylesheet" href="alchemy.css">
   <link rel="stylesheet" href="field-interactions.css">
   <script src="encounters.js" defer></script>
   <script src="water-case.js" defer></script>
   <script src="first-rain.js" defer></script>
   <script src="canal-chart.js" defer></script>
   <script src="yanhui-ferry.js" defer></script>
+  <script src="north-bank.js" defer></script>
+  <script src="alchemy.js" defer></script>
+  <script src="stove-view.js" defer></script>
   <script src="world.js" defer></script>
   <script src="quests.js" defer></script>
   <script src="save-slots.js" defer></script>
@@ -92,7 +96,7 @@
         <h1 id="atlas-title">青瓦郡山河图</h1>
         <p id="world-premise">天门闭了三十年。仙盟重划灵脉，灭家的田要在第五日交割。</p>
       </div>
-      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.7.0</small></div>
+      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.8.0</small></div>
     </header>
     <section class="atlas-dispatch" aria-label="追踪任务">
       <div class="quest-heading"><span class="field-label">追踪任务</span><span id="quest-deadline"></span></div>
@@ -128,6 +132,12 @@
             </div>
             <button class="scene-back" type="button">‹ 回山河图</button>
           </div>
+          <div id="northBank-scene" class="local-scene" hidden>
+            <div class="scene-board" id="northBank-points" role="group" aria-label="北岸渡务所交互地点" tabindex="-1">
+              <img class="map-art" id="northBank-art" data-src="art/locations/north-bank.webp" alt="沿河的公示栏、挂着老秤的棚屋和渡务柜台。" width="1536" height="1024">
+            </div>
+            <button class="scene-back" type="button">‹ 回山河图</button>
+          </div>
           <figcaption>
             <span class="map-traveler"><span class="hero-avatar" data-hero-art aria-hidden="true"></span><span id="map-position">灭霸在灭家村</span></span>
             <span id="travel-hint">点地名探路 · 赶路耗一日</span>
@@ -157,6 +167,16 @@
         <h2 id="place-name" tabindex="-1">灭家村</h2>
         <div id="place-vignette" class="place-vignette" data-site="village" aria-hidden="true"></div>
         <p id="place-lore"></p>
+        <section id="weighing-bench" aria-label="旧秤秤盘" hidden>
+          <div class="scale-dial" aria-hidden="true"><i></i></div>
+          <p><strong id="scale-reading"></strong><small>渡规　百二十斤折一丁</small></p>
+          <div id="scale-weights" aria-label="取下盘中砝码"></div>
+        </section>
+        <article id="dispatch-book" aria-label="柜上的催缴底册" hidden>
+          <small id="dispatch-folio"></small><h3 id="dispatch-heading"></h3>
+          <p id="dispatch-entries"></p><footer id="dispatch-seal"></footer>
+          <button type="button" data-action="turnRoster">掀起下一页 ›</button>
+        </article>
         <p class="visitors" id="visitors"></p>
         <div id="market-panel" class="market-panel" hidden></div>
         <details id="water-voices" hidden>
@@ -250,6 +270,32 @@
     <div id="ledger-content"></div>
     <p id="ledger-feedback" class="screen-reader" role="status"></p>
   </dialog>
+  <main id="stove-view" aria-labelledby="stove-title" hidden>
+    <header><div><small>学宫东厢 · 备用小炉</small><h1 id="stove-title" tabindex="-1">回气丸</h1></div>
+      <button id="stove-back" type="button">← 回学宫</button></header>
+    <div class="stove-smoke" aria-hidden="true"><i></i><i></i></div>
+    <div class="stove-workspace">
+    <svg id="stove-board" viewBox="0 0 300 300" role="group" aria-label="炉盖丹阵" aria-describedby="stove-reading">
+      <circle class="stove-plate" cx="150" cy="150" r="144"/>
+      <circle class="stove-rim" cx="150" cy="150" r="135"/>
+      <circle class="stove-ticks" cx="150" cy="150" r="128"/>
+      <g id="stove-edges"></g>
+      <path id="stove-ink" fill="none"/>
+      <g id="stove-nodes"></g>
+    </svg>
+    <section class="stove-bench">
+      <p id="stove-supplies"></p>
+      <h2 id="stove-stage"></h2><p id="stove-reading"></p>
+      <p id="stove-result" role="status"></p>
+      <div class="stove-tools" aria-label="炉台操作">
+        <button type="button" data-fire="light">归元阵 · 一枚</button><button type="button" data-fire="lightDouble">三花聚气阵 · 两枚</button>
+        <button type="button" data-fire="reset" hidden>重新起笔</button>
+        <button type="button" id="stove-mode" aria-pressed="false" hidden>逐点连线</button>
+        <button type="button" data-fire="collect" hidden>开炉收丹</button>
+      </div>
+    </section>
+    </div>
+  </main>
   <main id="chart-view" aria-labelledby="chart-title" hidden>
     <img id="archive-art" data-src="art/locations/academy-archive.webp" alt="" width="1536" height="1024">
     <header class="chart-head"><div><small>学宫 · 西厢旧档</small><h1 id="chart-title" tabindex="-1">雨后旧渠图</h1></div><button id="chart-close" type="button">← 合卷回学宫</button></header>
