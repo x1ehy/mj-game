@@ -44,11 +44,12 @@ body[data-crossing] #story-view { pointer-events: none; }
 }
 .story-portrait[data-speaking="true"] { border-color: #f2d18e; }
 .story-portrait[data-speaking="true"]::after { opacity: 0; }
-.story-portrait img {
+.story-portrait img, #story-hero-photo {
   display: block; width: 100%; height: 100%;
   object-fit: cover; object-position: 50% 19%;
   mask-image: linear-gradient(black 66%, transparent);
 }
+#story-hero-photo .hero-portrait, #story-hero-photo .hero-photo { width: 100%; height: 100%; }
 .story-portrait figcaption {
   position: absolute; inset: auto auto .2rem .6rem; z-index: 1;
   padding: .12rem .48rem; background: #23382f; color: #f8ecd3; font-size: .83rem;

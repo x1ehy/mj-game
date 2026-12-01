@@ -91,7 +91,7 @@
         <h1 id="atlas-title">青瓦郡山河图</h1>
         <p id="world-premise">天门闭了三十年。仙盟重划灵脉，灭家的田要在第五日交割。</p>
       </div>
-      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.6.2</small></div>
+      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.6.3</small></div>
     </header>
     <section class="atlas-dispatch" aria-label="追踪任务">
       <div class="quest-heading"><span class="field-label">追踪任务</span><span id="quest-deadline"></span></div>
@@ -103,6 +103,7 @@
         <figure class="atlas-figure">
           <div class="atlas-map" id="atlas-map" role="group" aria-label="点选地名可查看行程或前往">
             <img class="map-art" src="art/locations/qingwa-atlas.webp" alt="青瓦河从群山间流过，西岸有村田和市镇，东岸有学宫和废弃的水闸。" width="1536" height="1024">
+            <span id="atlas-inscription" aria-hidden="true">A</span>
             <span id="route-trail" aria-hidden="true" hidden></span>
             <span id="traveler" aria-hidden="true"><span class="hero-avatar" data-hero-art></span></span>
             <span id="route-note" hidden></span>
@@ -281,7 +282,7 @@
     </header>
     <div class="story-cast" aria-hidden="true">
       <figure class="story-portrait" id="story-hero">
-        <img id="story-hero-photo" alt="">
+        <div id="story-hero-photo"></div>
         <figcaption>灭霸</figcaption>
       </figure>
       <figure class="story-portrait" id="story-partner">
@@ -362,8 +363,24 @@
   </dialog>
   <template id="hero-art">
     <span class="hero-portrait">
-      <img class="hero-photo hero-stern" data-face="stern" width="578" height="444" alt="">
-      <img class="hero-photo hero-laugh" data-face="laugh" width="682" height="722" alt="">
+      <svg class="hero-photo hero-stern" data-face="stern" width="578" height="444" viewBox="0 0 578 444" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+        <image width="578" height="444"/>
+        <g class="worn-gear">
+          <path d="M218 155 Q196 141 179 121 Q171 117 169 129 M215 209 Q188 188 174 153"/>
+          <svg x="207" y="125" width="119" height="123" viewBox="102 0 307 244" preserveAspectRatio="none" transform="rotate(2 265 188)">
+            <image class="worn-mask" width="512" height="244" preserveAspectRatio="none"/>
+          </svg>
+        </g>
+      </svg>
+      <svg class="hero-photo hero-laugh" data-face="laugh" width="682" height="722" viewBox="0 0 682 722" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+        <image width="682" height="722"/>
+        <g class="worn-gear">
+          <path d="M292 151 L265 122 M292 207 Q275 184 265 151 M379 145 L397 110 M383 197 Q398 166 400 138"/>
+          <svg x="282" y="111" width="100" height="131" viewBox="102 0 307 244" preserveAspectRatio="none" transform="rotate(-4 332 176)">
+            <image class="worn-mask" width="512" height="244" preserveAspectRatio="none"/>
+          </svg>
+        </g>
+      </svg>
     </span>
   </template>
   <p class="screen-reader" id="update" role="status" aria-atomic="true"></p>

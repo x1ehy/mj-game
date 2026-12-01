@@ -161,14 +161,21 @@
     return node;
   }
   const heroTemplate = $("hero-art");
+  const wearsLegacyMask = () => state.equipped.head === "legacyMask";
   function heroImage(face, small = false) {
     return `art/characters/thanos-${small ? "avatar" : "portrait"}-${face}.webp`;
   }
   function mountHero(mount, small = false) {
-    if (mount.querySelector(".hero-portrait")) return;
-    const portrait = heroTemplate.content.cloneNode(true);
-    for (const photo of portrait.querySelectorAll("img")) photo.src = heroImage(photo.dataset.face, small);
-    mount.append(portrait);
+    if (!mount.querySelector(".hero-portrait")) mount.append(heroTemplate.content.cloneNode(true));
+    for (const photo of mount.querySelectorAll(".hero-photo")) {
+      const source = heroImage(photo.dataset.face, small);
+      const base = photo.firstElementChild;
+      if (base.getAttribute("href") !== source) base.setAttribute("href", source);
+      const mask = photo.querySelector(".worn-mask");
+      if (wearsLegacyMask()) {
+        if (!mask.hasAttribute("href")) mask.setAttribute("href", "art/items/worn-mask.webp");
+      } else mask.removeAttribute("href");
+    }
   }
   function loadArt(id) {
     const image = $(id);
@@ -514,10 +521,9 @@
       wallTaps = 0;
       return;
     }
-    const rect = atlasMap.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width;
-    const y = (event.clientY - rect.top) / rect.height;
-    if (x < .63 || x > .69 || y < .20 || y > .27) { wallTaps = 0; return; }
+    const wall = $("atlas-inscription").getBoundingClientRect();
+    if (event.clientX < wall.left || event.clientX > wall.right ||
+        event.clientY < wall.top || event.clientY > wall.bottom) { wallTaps = 0; return; }
     if (++wallTaps < 5) return;
     wallTaps = 0;
     if (checkForNewerSave() || !World.receiveLegacy(state)) return;
@@ -600,7 +606,8 @@
     const hero = line.speaker === "thanos";
     const decision = story.index === story.lines.length - 1;
     const face = line.smile ? "laugh" : "stern";
-    $("story-hero-photo").src = heroImage(face);
+    mountHero($("story-hero-photo"));
+    $("story-hero-photo").dataset.mood = face === "laugh" ? "smug" : "steady";
     $("story-partner-photo").src = storyPortraits[line.partner];
     $("story-hero").dataset.speaking = String(hero);
     $("story-partner").dataset.speaking = String(!hero);
@@ -877,6 +884,7 @@
     return World.orders(state).some(order => order.id === "advance" && !order.disabled);
   }
   function showTrialDialog() {
+    trialDialog.toggleAttribute("data-masked", wearsLegacyMask());
     if (!trialDialog.open) trialDialog.showModal();
     trialDialog.scrollTop = 0;
     $("trial-title").focus({ preventScroll: true });
