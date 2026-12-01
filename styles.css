@@ -110,7 +110,7 @@ h1 {
   pointer-events: none;
 }
 
-.arena-art:is([data-foe="furnace"], [data-foe="sluice"]):is([data-gesture="attack"], [data-gesture="interrupted"]) .furnace-effect {
+.arena-art:is([data-foe="furnace"], [data-foe="sluice"], [data-foe="wellLion"]):is([data-gesture="attack"], [data-gesture="interrupted"]) .furnace-effect {
   width: 1.3rem;
   height: 2rem;
   border: 2px solid var(--panel);

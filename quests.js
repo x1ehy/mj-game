@@ -7,7 +7,7 @@ const Quests = ((world, water, rain) => {
     let first = null;
     for (const site of sites) {
       const visit = structuredClone(start);
-      if (site !== start.place) world.travel(visit, site);
+      if (site !== start.place && !world.travel(visit, site)) continue;
       const arrival = visit.day;
       // The longest ordinary NPC route repeats every four days.
       while (visit.day <= Math.min(arrival + 4, lastDay) && (!first || visit.day < first.day)) {
@@ -96,6 +96,21 @@ const Quests = ((world, water, rain) => {
         tasks.push({ ...chapter, step, note });
       }
     }
+    const ferryStage = world.ferry.stage(s);
+    if (ferryStage) {
+      const chapter = { id: "ferry", title: world.ferry.title };
+      if (ferryStage === "done") tasks.push({ ...chapter, result: world.ferry.ending });
+      else {
+        const viaBoat = Boolean(s.inventory.reviewReceipt);
+        const [action, place, note] = {
+          ready: ["briefFerry", "village", "回灭家村和灭建国看看下茬灵谷的水够不够。"],
+          depart: [viaBoat ? "showFerryWrit" : "readFerryStones", "ferry", viaBoat ? "带复勘回执去雁回渡找船工。" : "照拓片找到雁回渡的踏脚石。"],
+          bank: ["askWellGuard", "ferry", "请石狮勘验凭证，或到北岸勘井和它交手。"],
+          admitted: ["examineNorthWell", "ferry", "石狮已让开井口，看看水到底往哪走。"],
+        }[ferryStage];
+        tasks.push({ ...chapter, step: nextAction(s, action, place), note });
+      }
+    }
     tasks.push({ id: "bank", title: "帮灭建国修田埂",
       ...(s.inventory.shoes ? { result: "田埂修好了，踩泥草鞋已收入背包，可穿在鞋子位。" }
         : { step: nextAction(s, "mendBank", "village"), note: "修田埂耗 1 日，报酬是身法 +120 的踩泥草鞋。" }) });
@@ -107,7 +122,8 @@ const Quests = ((world, water, rain) => {
   function tracked(tasks, id) {
     const active = tasks.filter(t => !t.result);
     return active.find(t => t.id === id) || active.find(t => t.id === "land")
-      || active.find(t => t.id === "water") || active.find(t => t.id === "rain") || active.find(t => t.id === "chart") || active[0];
+      || active.find(t => t.id === "water") || active.find(t => t.id === "rain") || active.find(t => t.id === "chart")
+      || active.find(t => t.id === "ferry") || active[0];
   }
   function describe(step, s) {
     if (!step) return "";

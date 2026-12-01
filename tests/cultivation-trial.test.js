@@ -4,11 +4,17 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const Trial = require("../cultivation-trial.js");
 
-test("the middle realm route introduces all three techniques in three gates", () => {
+test("the middle realm route requires a final adjustment before promotion", () => {
   const run = Trial.start("middle");
-  assert.equal(run.route.gates.length, 3);
+  assert.equal(run.route.gates.length, 4);
   for (const technique of ["steady", "gather", "release"]) assert.ok(Trial.step(run, technique));
   assert.equal(run.qi, 5);
+  assert.equal(run.outcome, null);
+  const mistake = structuredClone(run);
+  assert.ok(Trial.step(mistake, "steady"));
+  assert.equal(mistake.outcome, "failed");
+  assert.ok(Trial.step(run, "release"));
+  assert.equal(run.qi, 4);
   assert.equal(run.outcome, "passed");
   assert.equal(Trial.step(run, "gather"), false);
 });

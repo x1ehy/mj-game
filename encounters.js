@@ -2,6 +2,17 @@
 
 const Encounters = (() => {
   const foes = {
+    wellLion: {
+      title: "七号井的值班石狮", caseTitle: "七号井 · 值班石狮", place: "北岸勘井",
+      intro: "石狮把班牌翻到「第一日」。「封闸三日。今天还是第一日，我自然还在岗。」",
+      armor: 21_000, attack: 4200, defense: 1400, challenge: "和七号井石狮交手",
+      hit: "敲石牌", victory: "石狮总算交班", prize: "旧班牌",
+      moves: [
+        { title: "举牌查岗", hint: "石狮举起班牌。下一回合会盖下重印。" },
+        { title: "到场盖章", power: 3400, heavy: true, hint: "响指或引水诀能打断，也可用炉盖接住重印。" },
+        { title: "低头找印泥", exposed: true, hint: "石狮低着头，普通攻击能抓住破绽。" },
+      ],
+    },
     thor: {
       title: "雷神托尔", place: "废渠试锤台", caseTitle: "废渠试锤台",
       intro: "托尔把验收牌翻到背面：「切磋记这里。上回把胜负盖在了报销栏。」",
@@ -54,6 +65,7 @@ const Encounters = (() => {
     buckle: { slot: "accessory", quality: "superior", stats: { attack: 700 } },
     reedBell: { slot: "accessory", quality: "fine", stats: { maxHealth: 700, speed: 60 } },
     waterBracelet: { slot: "accessory", quality: "fine", stats: { defense: 300 } },
+    dutyTag: { slot: "accessory", quality: "fine", stats: { defense: 200, speed: 80 } },
     lid: { slot: "weapon", quality: "superior", stats: {} },
     seal: { slot: "weapon", quality: "superior", stats: {} },
   };
