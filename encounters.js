@@ -2,6 +2,11 @@
 
 const Encounters = (() => {
   const foes = {
+    riverWarden: {
+      title: "三日代班河伯", place: "北干渠分水闸", caseTitle: "三日交闸考",
+      intro: "河伯把冷茶搁在闸桩上：「接班只考两样。洪头来时别撒手，关闸时别把我也关里头。」",
+      armor: 36_000, attack: 4700, defense: 1700, speed: 380, hit: "抢步压闸", victory: "河伯交出闸链",
+    },
     scaleBeast: {
       title: "镇秤铜兽", place: "北岸渡务柜台", caseTitle: "半丁滞留费",
       intro: "铜兽咬住信袋，尾巴卡进秤杆的刻齿里。柜员把自己那杯茶挪远了些。",
@@ -92,6 +97,19 @@ const Encounters = (() => {
     slam: { title: "蓄雷重锤", power: 4000, charged: true, heavy: true, priority: -1 },
     recover: { title: "收锤换气", exposed: true, priority: 0 },
   };
+  const wardenMoves = {
+    jab: { title: "横推水尺", power: 900, physical: true, priority: 0 },
+    gather: { title: "提闸蓄洪", priority: 0 },
+    slam: { title: "开闸泄洪", power: 6800, heavy: true, charged: true, priority: -1 },
+    recover: { title: "双手关闸", exposed: true, priority: 0 },
+  };
+  const duels = { thor: duelMoves, riverWarden: wardenMoves };
+  function nextWardenMove(plan) {
+    if (plan.move === "gather") return "slam";
+    if (plan.move === "slam") return "recover";
+    if (plan.move === "jab") return "gather";
+    return roll(plan) < .55 ? "jab" : "gather";
+  }
   const priorities = { hit: 0, snap: 1, tide: 0, brace: 2, counter: 0, stance: 2, pill: 0 };
 
   // Commit a move before the player chooses. Reloading also restores the random stream.
@@ -111,9 +129,9 @@ const Encounters = (() => {
     }
   }
   function validPlan(battle) {
-    if (battle.duel === undefined) return true;
+    if (battle.duel === undefined) return battle.id !== "riverWarden";
     const plan = battle.duel;
-    return battle.id === "thor" && !!plan && Object.hasOwn(duelMoves, plan.move)
+    return Object.hasOwn(duels, battle.id) && !!plan && typeof plan.move === "string" && Object.hasOwn(duels[battle.id], plan.move)
       && Number.isInteger(plan.seed) && plan.seed >= 0 && plan.seed <= 0xffffffff;
   }
   const realms = {
@@ -157,14 +175,14 @@ const Encounters = (() => {
       armor: foes[id].armor, shield: world.equipped.weapon === "lid", outcome: null,
       snapReadyAt: 1, counterReady: false, sweepNext: false,
       effect: "", turns: [{ round: 0, text: foes[id].intro }] };
-    if (id === "thor") {
+    if (Object.hasOwn(duels, id)) {
       battle.duel = { seed: Math.floor(Math.random() * 0x100000000), move: "gather" };
       if (roll(battle.duel) < .35) battle.duel.move = "jab";
     }
     return battle;
   }
   function intent(battle) {
-    if (battle.duel) return duelMoves[battle.duel.move];
+    if (battle.duel) return duels[battle.id][battle.duel.move];
     if (battle.id === "thor" && battle.sweepNext) return sweep;
     const moves = foes[battle.id].moves;
     return moves[(battle.round - 1) % moves.length];
@@ -176,6 +194,11 @@ const Encounters = (() => {
       const amount = warning ? damage(foes[battle.id].attack, move.power, attributes(world).defense) : 0;
       return { label: "敌方预告", title: move.title, hint: (warning ? `命中伤害 ${amount}。` : "") + move.hint, warning };
     }
+    if (battle.id === "riverWarden") {
+      if (move.charged) return { label: "蓄洪已成", title: "闸链绷直，洪头将至", hint: "泄洪优先度 −1。可抢先打断，或架盖接洪，下一回合反震。", warning: true, charging: true };
+      if (move.exposed) return { label: "闸门回落", title: "河伯双手正在关闸", hint: "水退了一尺。此时出拳能抓住破绽，接住洪头后也可反震。", warning: false };
+      return { label: "单打选招", title: "河伯已定招", hint: "水尺与闸链都还没动。先比招式优先度，同档比身法。", warning: false };
+    }
     if (move.charged) return { label: "蓄力已成", title: "雷光沿锤柄落下", hint: "托尔上回合已举锤聚雷。落锤优先度 −1，此时可以抢攻、打断或接锤。", warning: true, charging: true };
     return { label: "单打选招", title: "托尔已定招", hint: "先比招式优先度，同档由身法高的一方先动。", warning: false };
   }
@@ -183,15 +206,17 @@ const Encounters = (() => {
     if (battle.outcome) return [];
     const move = intent(battle), foe = foes[battle.id], hero = attributes(world);
     const cooldown = Math.max(0, (battle.snapReadyAt ?? 1) - battle.round);
-    const target = battle.id === "thor" ? "架势" : "外壳";
+    const target = battle.duel || battle.id === "thor" ? "架势" : "外壳";
     const hit = damage(hero.attack, 0, foe.defense);
-    const hitDesc = battle.duel ? `基础伤害 ${hit}。托尔换气时额外 +${hero.technique}。`
+    const opening = battle.id === "riverWarden" ? "河伯关闸" : "托尔换气";
+    const hitDesc = battle.duel ? `基础伤害 ${hit}。${opening}时额外 +${hero.technique}。`
       : `打掉 ${hit + (move.exposed ? hero.technique : 0)} 点${target}。`;
     const options = [
       { id: "hit", name: foe.hit, desc: hitDesc },
       { id: "snap", name: snap.name, desc: cooldown ? `冷却中，还需 ${cooldown} 回合。` : `可打断符咒或落雷。免费，随后冷却 ${snap.cooldown} 回合。`, disabled: cooldown > 0 },
     ];
-    if (battle.duel && world.equipped.weapon !== "lid") options.push({ id: "stance", ...stance });
+    if (battle.id === "riverWarden" && !cooldown) options[1].desc = "抢在泄洪前震松闸链。响指不耗灵力，随后冷却两回合。";
+    if (battle.duel && world.equipped.weapon !== "lid") options.push({ id: "stance", ...stance, desc: battle.id === "riverWarden" ? "架住近身水尺并回敬一拳。洪头需用炉盖接。" : stance.desc });
     if (world.equipped.weapon === "seal") options.push({ id: "tide", name: tide.name, desc: `耗 ${tide.cost} 灵力，伤害 ${damage(hero.attack, hero.technique, foe.defense)}。可打断符咒或落雷。`, disabled: battle.spirit < tide.cost });
     if (world.equipped.weapon === "lid") {
       options.push({ id: "brace", ...brace });
@@ -233,7 +258,7 @@ const Encounters = (() => {
     function strike(name, power, opening = 0, cue = id) {
       const amount = Math.min(battle.armor, damage(hero.attack, power, foe.defense) + opening);
       battle.armor -= amount;
-      const text = `灭霸使出${name}，${opening ? "抓到破绽，" : ""}打掉 ${amount} 点${battle.id === "thor" ? "架势" : "外壳"}。`;
+      const text = `灭霸使出${name}，${opening ? "抓到破绽，" : ""}打掉 ${amount} 点${battle.duel || battle.id === "thor" ? "架势" : "外壳"}。`;
       show("hero", cue, text, { stat: "armor", value: battle.armor, amount });
     }
     function playerAction() {
@@ -247,7 +272,7 @@ const Encounters = (() => {
           show("hero", "pill", `灭霸服下${pill.name}，灵力 +${pill.recovery}。`);
           break;
         case "brace": show("hero", "guard", "灭霸架起炉盖。"); break;
-        case "stance": show("hero", "guard", "灭霸沉肩，等锤柄靠近。"); break;
+        case "stance": show("hero", "guard", battle.id === "riverWarden" ? "灭霸沉肩，等水尺近身。" : "灭霸沉肩，等锤柄靠近。"); break;
         case "snap":
           battle.snapReadyAt = battle.round + snap.cooldown + 1;
           show("hero", "snap", interrupted ? "灭霸打了个响指，来招当场卡住。" : "灭霸打了个响指，山谷回了一声。");
@@ -272,10 +297,10 @@ const Encounters = (() => {
         if (amount) battle.effect = "penalty";
         const resisted = Math.max(0, foe.attack + move.power - incoming);
         const text = `${shieldText}${foe.title}使出${move.title}，防御抵去 ${resisted} 点${parried ? `，沉肩再挡 ${Math.min(guard, incoming)} 点` : ""}，体力 −${amount}。`;
-        show("foe", move.charged ? "thunder" : "attack", text, { stat: "health", value: battle.health, amount });
+        show("foe", move.charged ? (battle.id === "riverWarden" ? "flood" : "thunder") : "attack", text, { stat: "health", value: battle.health, amount });
         if (parried && battle.health) strike("沉肩还手", 0, 0, "counter");
       } else if (battle.duel?.move === "gather") {
-        show("foe", "charge", "托尔举锤聚雷，锤头亮了起来。下回合落锤。");
+        show("foe", "charge", battle.id === "riverWarden" ? "河伯双手提起闸链，白浪顶住木板。下一回合泄洪。" : "托尔举锤聚雷，锤头亮了起来。下回合落锤。");
       } else show("foe", move.exposed ? "cool" : "review", `${foe.title}忙着${move.title}。`);
     }
     if (order.playerFirst) {
@@ -294,7 +319,7 @@ const Encounters = (() => {
     battle.turns.length = Math.min(12, battle.turns.length);
     if (!battle.outcome) {
       battle.round++;
-      if (battle.duel) battle.duel.move = planNext(battle.duel, interrupted);
+      if (battle.duel) battle.duel.move = battle.id === "riverWarden" ? nextWardenMove(battle.duel) : planNext(battle.duel, interrupted);
     }
     return true;
   }

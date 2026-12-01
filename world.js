@@ -1,8 +1,9 @@
 "use strict";
 
 // Classic scripts also work when the player opens index.html directly from disk.
-const World = ((combat, water, rain, chart, ferry, alchemy, north) => {
+const World = ((combat, water, rain, chart, ferry, alchemy, north, depot) => {
   const places = {
+    depot: { name: "北干渠总栈", x: 65, y: 12, tag: "分水闸 · 夜班账房", desc: "七号井的水顺木槽送到总栈。一道闸通村田，一道闸通堆满交割木牌的存水池。" },
     northBank: { name: "北岸渡务所", x: 35, y: 14, tag: "北干渠 · 信船待发", desc: "沿七号井边的纤道往北，信船停在渡务所前。柜员正往邮袋里塞一沓寄去灭家村的黄单。" },
     ferry: { name: "雁回渡", x: 53, y: 20, tag: "停航旧渡 · 北岸勘井", desc: "空船系在岸边。码头木牌写着「今日停航」，落款刚换成今天。" },
     village: { name: "灭家村", x: 22, y: 72, tag: "灵田 · 渡口", desc: "灭建国种了三十年的田。村口石碑新刷了一层白漆，把田主那一栏也刷白了。" },
@@ -154,6 +155,7 @@ const World = ((combat, water, rain, chart, ferry, alchemy, north) => {
     water.nextDay(s, log);
   }
   function locationOf(id, day, s) {
+    if (id === "elder" && s?.depot?.choice && s.depot.stage !== "done") return "village";
     const assignment = rain.location(s, id) || water.location(s?.waterCase, id, day);
     if (assignment) return assignment;
     const route = people[id].route;
@@ -186,6 +188,7 @@ const World = ((combat, water, rain, chart, ferry, alchemy, north) => {
     return places[place].desc;
   }
   function describe(s, place) {
+    if (place === "village" && s.depot?.choice) return depot.village(s.depot);
     const scene = rain.scene(s, place) || localLore(s, place);
     return scene + chart.scene(s, place);
   }
@@ -221,6 +224,7 @@ const World = ((combat, water, rain, chart, ferry, alchemy, north) => {
       s.introduced = true; log(s, "灭建国给钢铁侠写了张字条。「欠我的那顿饭，就折成教孩子两招吧。」");
     });
     else add("talkElder", "和灭建国聊聊", "打听灵田和沿渠的收成。", () => log(s,
+      s.depot?.choice ? depot.elder(s.depot) :
       s.waterCase?.outcome === "metered" ? "灭建国翻翻账本。「这季多收的那枚灵石，刚好够给火箭买票。他还问我要不要办年卡。」" :
       s.cleared.sluice ? "灭建国挽起裤腿。「水回来了，等秧苗站稳，该请你吃新米。」" : "灭建国指指干裂的田。「地契管地，水表管水。这两位神仙互相不认。」"));
     if (s.place === "village" && !s.inventory.shoes) {
@@ -391,6 +395,7 @@ const World = ((combat, water, rain, chart, ferry, alchemy, north) => {
     alchemy.orders(s, add, log);
     ferry.orders(s, add, log, () => { s.battle = combat.start("wellLion", s); });
     north.orders(s, add, log, () => { s.battle = combat.start("scaleBeast", s); });
+    depot.orders(s, add, log, () => { s.battle = combat.start("riverWarden", s); });
     rain.orders(s, add, log, passDay);
     water.orders(s, add, log);
     discoveryOrders(s, add);
@@ -414,14 +419,15 @@ const World = ((combat, water, rain, chart, ferry, alchemy, north) => {
   }
   function placeAvailable(s, to) {
     return Object.hasOwn(places, to) && (to !== "ferry" || Boolean(s.ferryChapter)) &&
-      (to !== "northBank" || s.ferryChapter === "done");
+      (to !== "northBank" || s.ferryChapter === "done") && (to !== "depot" || !!s.inventory.northRoster);
   }
   function travel(s, to) {
     if (s.battle || !placeAvailable(s, to) || to === s.place) return false;
     const crossing = rain.ferry(s, to);
     s.place = to;
     if (!crossing) passDay(s);
-    log(s, crossing ? "灭霸扣住滑把，顺着渡索回到灭家村，午饭还热着。" : `抵达${places[to].name}。`);
+    const greeting = to === "village" && s.depot?.choice && locationOf("elder", s.day, s) === "village" ? "灭建国放下竹尺：" + depot.elder(s.depot) : "";
+    log(s, (crossing ? "灭霸扣住滑把，顺着渡索回到灭家村，午饭还热着。" : `抵达${places[to].name}。`) + greeting);
     return true;
   }
   function equip(s, id) {
@@ -432,6 +438,7 @@ const World = ((combat, water, rain, chart, ferry, alchemy, north) => {
     return true;
   }
   function victoryReport(id, firstWin = false) {
+    if (id === "riverWarden") return "两扇闸合在同一水位。河伯松开闸链：「这套手势你会了，我总算能腾手喝茶。」";
     if (id === "scaleBeast") return "铜兽腹下的归零扣弹开，空秤终于回零。柜员从邮袋里抽出灭家的催缴单，底册就摊在柜上。";
     if (id === "wellLion") return `石狮终于把班牌交了出去。${qualityReward("dutyTag")}已收入背包，防御 +200，身法 +80。`;
     if (id === "thor") return firstWin
@@ -451,7 +458,9 @@ const World = ((combat, water, rain, chart, ferry, alchemy, north) => {
     if (action === "retry" && b.outcome === "defeat") { s.battle = combat.start(b.id, s); return true; }
     if (!combat.turn(b, s, action, motions)) return false;
     if (b.outcome === "victory") {
-      if (b.id === "scaleBeast") {
+      if (b.id === "riverWarden") {
+        if (s.depot.stage === "audit") s.depot.stage = "won";
+      } else if (b.id === "scaleBeast") {
         s.northCase.verdict = "force";
       } else if (b.id === "wellLion") {
         gain(s, "dutyTag");
@@ -472,13 +481,14 @@ const World = ((combat, water, rain, chart, ferry, alchemy, north) => {
   }
   return { places, people, items, deeds, boundary, realmNames, chart, ferry, discoveryIds: Object.keys(discoveries), breakthrough, fresh, realm, relation, describe, armorScale, upgradeSave, resumeSave,
     locationOf, rocketStall, marketPrices, orders, act, placeAvailable, travel, equip, fight, victoryReport, receiveLegacy,
-    alchemy, north, tendStove: (s, action) => alchemy.fire(s, action, log) };
+    alchemy, north, depot, tendStove: (s, action) => alchemy.fire(s, action, log) };
 })(typeof module !== "undefined" && module.exports ? require("./encounters.js") : Encounters,
    typeof module !== "undefined" && module.exports ? require("./water-case.js") : WaterCase,
    typeof module !== "undefined" && module.exports ? require("./first-rain.js") : FirstRain,
    typeof module !== "undefined" && module.exports ? require("./canal-chart.js") : CanalChart,
    typeof module !== "undefined" && module.exports ? require("./yanhui-ferry.js") : YanhuiFerry,
    typeof module !== "undefined" && module.exports ? require("./alchemy.js") : Alchemy,
-   typeof module !== "undefined" && module.exports ? require("./north-bank.js") : NorthBank);
+   typeof module !== "undefined" && module.exports ? require("./north-bank.js") : NorthBank,
+   typeof module !== "undefined" && module.exports ? require("./canal-depot.js") : CanalDepot);
 
 if (typeof module !== "undefined" && module.exports) module.exports = World;

@@ -35,6 +35,14 @@
   const compactStalls = matchMedia("(max-width: 48rem), (max-width: 63.999rem) and (orientation: landscape) and (max-height: 34rem)");
   const trialDialog = $("trial-dialog");
   const localScenes = {
+    depot: {
+      intro: "沿渠在夜班账房、分水闸与下游试水田之间走动。",
+      points: {
+        wheel: { name: "分水闸", emblem: "canal", x: 20, y: 53, actions: ["divertPool", "divertPaddy", "duelWarden"], lore: "两条槽共用一道闸。河伯的一杯冷茶搁在轮盘旁。" },
+        office: { name: "夜班账房", emblem: "notice", x: 51, y: 48, actions: ["readOffer", "signHome", "holdVillage", "auditNight"], lore: "一盏夜灯挂在窗口。案上摊着正册，茶壶底下还垫着一张半截的单据。" },
+        plots: { name: "下游试水田", emblem: "herbs", x: 77, y: 62, actions: ["readStakes"], lore: "一把水尺插在田头，另一把插在存水池边，两尺的红线原在同一高度。" },
+      },
+    },
     northBank: {
       intro: "沿北岸查公示、验旧秤，也可以直接到柜台讨回催缴单。",
       points: {
@@ -102,7 +110,7 @@
     } else if (s.equipped !== null && (typeof s.equipped !== "string" || !Object.hasOwn(Encounters.gear, s.equipped) || !s.inventory[s.equipped])) return false;
     if (!["furnace", "sluice"].every(key => typeof s.cleared[key] === "boolean")) return false;
     if (s.version >= 2 && !WaterCase.valid(s)) return false;
-    if (!FirstRain.valid(s) || !CanalChart.valid(s) || !World.ferry.valid(s) || !World.alchemy.valid(s) || !World.north.valid(s)) return false;
+    if (!FirstRain.valid(s) || !CanalChart.valid(s) || !World.ferry.valid(s) || !World.alchemy.valid(s) || !World.north.valid(s) || !World.depot.valid(s)) return false;
     if (!Array.isArray(s.journal) || !s.journal.length || !s.journal.every(x => x && isCount(x.day) && typeof x.text === "string")) return false;
     const b = s.battle;
     if (b === null) return true;
@@ -233,7 +241,7 @@
     let field = "", duel = "";
     if (!state.hideTips) {
       if (battle?.duel && battle.round === 1 && !battle.outcome) {
-        duel = "开打先看指令上的优先度。托尔举锤后，下一回合留意敌方预告。";
+        duel = battle.id === "riverWarden" ? "留意河伯的双手。提链后备好打断或炉盖，关闸时可以抢攻。" : "开打先看指令上的优先度。托尔举锤后，下一回合留意敌方预告。";
       } else if (!battle) {
         if (state.inventory.shoes && state.equipped.feet !== "shoes" && state.day <= 6) {
           field = "草鞋已入包。打开背包的「装备 → 鞋子」即可穿上。";
@@ -284,6 +292,26 @@
       width: Math.hypot(dx, dy) + "px", transform: `rotate(${Math.atan2(dy, dx)}rad)` });
   }
   new ResizeObserver(layoutTrail).observe($("atlas-map"));
+  function renderFieldGauges(atPoint) {
+    const c = state.depot;
+    const plot = selected === "depot" && atPoint && scenePoint === "plots" && c?.stage === "survey";
+    const village = selected === "village" && state.place === "village" && c?.choice;
+    const figure = $("field-gauges");
+    figure.hidden = !plot && !village;
+    if (figure.hidden) return;
+    const released = ["won", "done"].includes(c.stage);
+    const rows = plot ? [["田沟", c.gate === "paddy" ? 3 : 0], ["存水池", c.gate === "pool" ? 3 : 0]]
+      : [["灭家秧田", c.choice === "home" || released ? 3 : 0], ["邻田", released ? (c.choice === "home" ? 1 : 3) : 0]];
+    $("gauge-caption").textContent = plot ? "试水双尺 · 已拓 " + c.marks.length + "/2" : "灭家村 · 田头水线";
+    figure.querySelectorAll(".field-channel").forEach((node, i) => {
+      const [name, level] = rows[i];
+      node.toggleAttribute("data-wet", level > 0);
+      node.style.setProperty("--water", level ? (12 + level * 15) + "%" : "0%");
+      node.firstElementChild.textContent = name;
+      node.lastElementChild.textContent = plot ? (level ? "涨三寸" : "未涨") : (level === 3 ? "水过田埂" : level ? "刚漫脚背" : "沟底见干");
+    });
+    if (plot) $("place-lore").textContent = World.depot.outlets[c.gate].reading;
+  }
   function renderAtlas() {
     renderTips();
     for (const mount of $("atlas-view").querySelectorAll("[data-hero-art]")) mountHero(mount, true);
@@ -370,6 +398,10 @@
     $("place-lore").hidden = Boolean(marketPoint);
     $("place-lore").textContent = selected === "ferry" && scenePoint === "well" && World.ferry.stage(state) === "done"
       ? World.ferry.ending : point?.lore || World.describe(preview, selected);
+    renderFieldGauges(inScene);
+    if (inScene && selected === "depot" && scenePoint === "wheel" && state.depot?.stage === "survey") {
+      $("place-lore").textContent = "闸签指着" + World.depot.outlets[state.depot.gate].name + "。每拨一格，下游两把水尺就换一道水线。";
+    }
     const weighing = inScene && selected === "northBank" && scenePoint === "scale" && state.northCase && !state.northCase.verdict;
     $("weighing-bench").hidden = !weighing;
     if (weighing) {
@@ -477,7 +509,7 @@
     $("enemy-name").textContent = foe.title;
     const returnTo = sceneOpen ? localScenes[state.place]?.points[scenePoint]?.name || World.places[state.place].name : "山河图";
     $("leave-battle").textContent = "← 回" + returnTo;
-    $("enemy-meter-label").textContent = b.id === "thor" ? "架势" : "外壳";
+    $("enemy-meter-label").textContent = b.duel || b.id === "thor" ? "架势" : "外壳";
     $("furnace-art").hidden = b.id !== "furnace"; $("round-number").textContent = `第 ${b.round} 回合`;
     meter("armor", b.armor, foe.armor); meter("health", b.health, b.maxHealth);
     $("spirit-value").textContent = b.spirit; $("spirit-max").textContent = b.maxSpirit;
@@ -488,14 +520,20 @@
     $("duel-details").hidden = !b.duel;
     if (b.duel) {
       const hero = Encounters.attributes(state);
-      $("duel-attributes").textContent = `灭霸　攻击 ${hero.attack} · 防御 ${hero.defense} · 身法 ${hero.speed}\n托尔　攻击 ${foe.attack} · 防御 ${foe.defense} · 身法 ${foe.speed}`;
+      $("duel-attributes").textContent = `灭霸　攻击 ${hero.attack} · 防御 ${hero.defense} · 身法 ${hero.speed}\n${foe.title}　攻击 ${foe.attack} · 防御 ${foe.defense} · 身法 ${foe.speed}`;
     }
     const latest = b.turns[0];
     $("duel-result").hidden = !b.duel || !latest.round;
     $("duel-result").textContent = b.duel && latest.round ? `第 ${latest.round} 回合　${latest.text}` : "";
     let options = Encounters.commands(b, state);
     if (lost) options = [{ id: "retry", name: "重试战斗", desc: "体力与灵力恢复，重新读招。" }];
-    if (b.outcome) options.push({ id: "leave", name: "回到" + returnTo, desc: won && b.id === "scaleBeast" ? "信袋还在柜前，去翻看催缴底册。" : won && (foe.prize || b.thorReward) ? "掉落已收入背包，返回后可装备。" : "回去可在背包换装，再次挑战。" });
+    if (b.outcome) {
+      let desc = "回去可在背包换装，再次挑战。";
+      if (won && (foe.prize || b.thorReward)) desc = "掉落已收入背包，返回后可装备。";
+      if (won && b.id === "scaleBeast") desc = "信袋还在柜前，去翻看催缴底册。";
+      if (won && b.id === "riverWarden") desc = state.depot.stage === "won" ? "总栈开始放水，回灭家村验水结案。" : "交闸演练结束，回分水闸歇脚。";
+      options.push({ id: "leave", name: "回到" + returnTo, desc });
+    }
     $("commands").replaceChildren(...options.map((a,i) => {
       const button = actionButton(a, i === 0);
       if (a.priority !== undefined) button.prepend(el("span", `优先度 ${a.priority > 0 ? "+" : ""}${a.priority}`, "move-priority"));
@@ -1236,7 +1274,7 @@
       void arena.offsetWidth;
       arena.dataset.gesture = cue;
       if (cue === "charge") arena.setAttribute("data-charging", "");
-      if (["thunder", "blocked", "interrupted", "cool"].includes(cue)) arena.removeAttribute("data-charging");
+      if (["thunder", "flood", "blocked", "interrupted", "cool"].includes(cue)) arena.removeAttribute("data-charging");
       if (side === "foe") arena.toggleAttribute("data-resting", cue === "cool");
       $("announcement-title").textContent = side === "hero" ? "灭霸行动" : `${Encounters.foes[b.id].title}行动`;
       $("announcement-description").textContent = text;
