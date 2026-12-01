@@ -111,6 +111,20 @@ const Quests = ((world, water, rain) => {
         tasks.push({ ...chapter, step: nextAction(s, action, place), note });
       }
     }
+    if (ferryStage === "done") {
+      const chapter = { id: "northCase", title: world.north.title };
+      const c = s.northCase;
+      if (s.inventory.northRoster) tasks.push({ ...chapter, result: world.north.ending });
+      else {
+        const weight = c && world.north.weights.find(w => !c.lifted.includes(w.id));
+        const [action, note] = !c ? ["readDemand", "循七号井的纤道去北岸渡务所，在公示栏找寄给灭家的黄单。"]
+          : c.verdict ? ["turnRoster", "催缴单已截回。去渡务柜台翻看底册的下一页。"]
+          : weight ? [weight.id, "到旧秤棚逐个取下砝码，看看空盘读数。也可直接去柜台质疑铜兽。"]
+          : ["contestDemand", "带空秤验单去渡务柜台翻案。"];
+        tasks.push({ ...chapter, step: nextAction(s, action, "northBank"), note,
+          alternatives: c && !c.verdict ? [nextAction(s, "challengeScale", "northBank")].filter(Boolean) : [] });
+      }
+    }
     tasks.push({ id: "bank", title: "帮灭建国修田埂",
       ...(s.inventory.shoes ? { result: "田埂修好了，踩泥草鞋已收入背包，可穿在鞋子位。" }
         : { step: nextAction(s, "mendBank", "village"), note: "修田埂耗 1 日，报酬是身法 +120 的踩泥草鞋。" }) });
@@ -129,7 +143,7 @@ const Quests = ((world, water, rain) => {
     const active = tasks.filter(t => !t.result);
     return active.find(t => t.id === id) || active.find(t => t.id === "land")
       || active.find(t => t.id === "water") || active.find(t => t.id === "rain") || active.find(t => t.id === "chart")
-      || active.find(t => t.id === "ferry") || active[0];
+      || active.find(t => t.id === "ferry") || active.find(t => t.id === "northCase") || active[0];
   }
   function describe(step, s) {
     if (!step) return "";

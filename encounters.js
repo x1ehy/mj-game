@@ -2,6 +2,17 @@
 
 const Encounters = (() => {
   const foes = {
+    scaleBeast: {
+      title: "镇秤铜兽", place: "北岸渡务柜台", caseTitle: "半丁滞留费",
+      intro: "铜兽咬住信袋，尾巴卡进秤杆的刻齿里。柜员把自己那杯茶挪远了些。",
+      armor: 26_000, attack: 4400, defense: 1500, challenge: "质疑镇秤铜兽", hit: "敲秤梁", victory: "铜秤归零，催缴撤回",
+      moves: [
+        { title: "翘尾提砣", hint: "铜兽举砣，腹下露出红色归零扣。下一回合落砣时可用响指打断。" },
+        { title: "半丁压秤", power: 4600, heavy: true, hint: "归零扣露在腹下。响指或引水诀可以震开卡扣，架盖能接住落砣。" },
+        { title: "俯身校星", exposed: true, hint: "铜兽趴下对准秤星。趁它低头出拳，可多打掉一截外壳。" },
+        { title: "拨盘扫尾", power: 1300, physical: true, hint: "铜尾贴地扫来，此招无法用响指打断。" },
+      ],
+    },
     wellLion: {
       title: "七号井的值班石狮", caseTitle: "七号井 · 值班石狮", place: "北岸勘井",
       intro: "石狮把班牌翻到「第一日」。「封闸三日。今天还是第一日，我自然还在岗。」",
@@ -246,7 +257,7 @@ const Encounters = (() => {
     function foeAction() {
       if (interrupted) {
         battle.effect = "interrupt";
-        show("foe", "interrupted", `${move.title}被打断。`);
+        show("foe", "interrupted", battle.id === "scaleBeast" ? "归零扣咔哒一跳，悬砣滑回槽内。半丁压秤被打断。" : `${move.title}被打断。`);
       } else if (blocked) {
         battle.counterReady = true;
         show("foe", "blocked", `${move.title}撞上炉盖。下一回合可反震。`);

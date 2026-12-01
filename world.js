@@ -1,8 +1,9 @@
 "use strict";
 
 // Classic scripts also work when the player opens index.html directly from disk.
-const World = ((combat, water, rain, chart, ferry, alchemy) => {
+const World = ((combat, water, rain, chart, ferry, alchemy, north) => {
   const places = {
+    northBank: { name: "北岸渡务所", x: 35, y: 14, tag: "北干渠 · 信船待发", desc: "沿七号井边的纤道往北，信船停在渡务所前。柜员正往邮袋里塞一沓寄去灭家村的黄单。" },
     ferry: { name: "雁回渡", x: 53, y: 20, tag: "停航旧渡 · 北岸勘井", desc: "空船系在岸边。码头木牌写着「今日停航」，落款刚换成今天。" },
     village: { name: "灭家村", x: 22, y: 72, tag: "灵田 · 渡口", desc: "灭建国种了三十年的田。村口石碑新刷了一层白漆，把田主那一栏也刷白了。" },
     town: { name: "青瓦镇", x: 27, y: 36, tag: "集市 · 茶棚", desc: "桥头卖药，桥尾卖药方。火箭在中间支了张桌子，专收两头的介绍费。" },
@@ -23,6 +24,7 @@ const World = ((combat, water, rain, chart, ferry, alchemy) => {
     ...water.items,
     ...chart.items,
     ...ferry.items,
+    ...north.items,
     witness: ["水脚收条", "灭建国留着的旧收条，背面有当年的田号。"],
     record: ["地册拓片", "学宫旧档里的底册。和水脚收条一对，田主便有名有姓。"],
     herb: ["引气草", `用于突破境界。在青瓦镇可换 ${marketPrices.herb} 灵石，也能用来还火箭的人情。`],
@@ -388,6 +390,7 @@ const World = ((combat, water, rain, chart, ferry, alchemy) => {
     chart.orders(s, add, log);
     alchemy.orders(s, add, log);
     ferry.orders(s, add, log, () => { s.battle = combat.start("wellLion", s); });
+    north.orders(s, add, log, () => { s.battle = combat.start("scaleBeast", s); });
     rain.orders(s, add, log, passDay);
     water.orders(s, add, log);
     discoveryOrders(s, add);
@@ -410,7 +413,8 @@ const World = ((combat, water, rain, chart, ferry, alchemy) => {
     return true;
   }
   function placeAvailable(s, to) {
-    return Object.hasOwn(places, to) && (to !== "ferry" || Boolean(s.ferryChapter));
+    return Object.hasOwn(places, to) && (to !== "ferry" || Boolean(s.ferryChapter)) &&
+      (to !== "northBank" || s.ferryChapter === "done");
   }
   function travel(s, to) {
     if (s.battle || !placeAvailable(s, to) || to === s.place) return false;
@@ -428,6 +432,7 @@ const World = ((combat, water, rain, chart, ferry, alchemy) => {
     return true;
   }
   function victoryReport(id, firstWin = false) {
+    if (id === "scaleBeast") return "铜兽腹下的归零扣弹开，空秤终于回零。柜员从邮袋里抽出灭家的催缴单，底册就摊在柜上。";
     if (id === "wellLion") return `石狮终于把班牌交了出去。${qualityReward("dutyTag")}已收入背包，防御 +200，身法 +80。`;
     if (id === "thor") return firstWin
       ? `托尔把验收章砸在一截废铁上。${qualityReward("buckle")}已收入背包，装备后攻击 +700。`
@@ -446,7 +451,9 @@ const World = ((combat, water, rain, chart, ferry, alchemy) => {
     if (action === "retry" && b.outcome === "defeat") { s.battle = combat.start(b.id, s); return true; }
     if (!combat.turn(b, s, action, motions)) return false;
     if (b.outcome === "victory") {
-      if (b.id === "wellLion") {
+      if (b.id === "scaleBeast") {
+        s.northCase.verdict = "force";
+      } else if (b.id === "wellLion") {
         gain(s, "dutyTag");
         ferry.win(s);
       } else if (b.id !== "thor") {
@@ -465,12 +472,13 @@ const World = ((combat, water, rain, chart, ferry, alchemy) => {
   }
   return { places, people, items, deeds, boundary, realmNames, chart, ferry, discoveryIds: Object.keys(discoveries), breakthrough, fresh, realm, relation, describe, armorScale, upgradeSave, resumeSave,
     locationOf, rocketStall, marketPrices, orders, act, placeAvailable, travel, equip, fight, victoryReport, receiveLegacy,
-    alchemy, tendStove: (s, action) => alchemy.fire(s, action, log) };
+    alchemy, north, tendStove: (s, action) => alchemy.fire(s, action, log) };
 })(typeof module !== "undefined" && module.exports ? require("./encounters.js") : Encounters,
    typeof module !== "undefined" && module.exports ? require("./water-case.js") : WaterCase,
    typeof module !== "undefined" && module.exports ? require("./first-rain.js") : FirstRain,
    typeof module !== "undefined" && module.exports ? require("./canal-chart.js") : CanalChart,
    typeof module !== "undefined" && module.exports ? require("./yanhui-ferry.js") : YanhuiFerry,
-   typeof module !== "undefined" && module.exports ? require("./alchemy.js") : Alchemy);
+   typeof module !== "undefined" && module.exports ? require("./alchemy.js") : Alchemy,
+   typeof module !== "undefined" && module.exports ? require("./north-bank.js") : NorthBank);
 
 if (typeof module !== "undefined" && module.exports) module.exports = World;

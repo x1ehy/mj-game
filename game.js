@@ -35,6 +35,14 @@
   const compactStalls = matchMedia("(max-width: 48rem), (max-width: 63.999rem) and (orientation: landscape) and (max-height: 34rem)");
   const trialDialog = $("trial-dialog");
   const localScenes = {
+    northBank: {
+      intro: "沿北岸查公示、验旧秤，也可以直接到柜台讨回催缴单。",
+      points: {
+        notice: { name: "公示栏", emblem: "notice", x: 20, y: 53, actions: ["readDemand"], lore: "回村的催缴单压在红绳下。一张盖了昨夜的章，旁边却贴着昨夜的停航告示。" },
+        scale: { name: "旧秤棚", emblem: "scale", x: 49, y: 60, actions: World.north.weights.map(w => w.id), lore: "秤杆下压着三枚砝码。逐个取下来，就能看见空盘究竟多重。" },
+        counter: { name: "渡务柜台", emblem: "merchant", x: 79, y: 48, actions: ["contestDemand", "challengeScale", "turnRoster"], lore: "镇秤铜兽蹲在柜边，尾巴钩着信袋。旁边摊着一份催缴底册。" },
+      },
+    },
     ferry: {
       intro: "沿码头或踏脚石过河，去北岸看看七号井。",
       points: {
@@ -94,7 +102,7 @@
     } else if (s.equipped !== null && (typeof s.equipped !== "string" || !Object.hasOwn(Encounters.gear, s.equipped) || !s.inventory[s.equipped])) return false;
     if (!["furnace", "sluice"].every(key => typeof s.cleared[key] === "boolean")) return false;
     if (s.version >= 2 && !WaterCase.valid(s)) return false;
-    if (!FirstRain.valid(s) || !CanalChart.valid(s) || !World.ferry.valid(s) || !World.alchemy.valid(s)) return false;
+    if (!FirstRain.valid(s) || !CanalChart.valid(s) || !World.ferry.valid(s) || !World.alchemy.valid(s) || !World.north.valid(s)) return false;
     if (!Array.isArray(s.journal) || !s.journal.length || !s.journal.every(x => x && isCount(x.day) && typeof x.text === "string")) return false;
     const b = s.battle;
     if (b === null) return true;
@@ -362,6 +370,38 @@
     $("place-lore").hidden = Boolean(marketPoint);
     $("place-lore").textContent = selected === "ferry" && scenePoint === "well" && World.ferry.stage(state) === "done"
       ? World.ferry.ending : point?.lore || World.describe(preview, selected);
+    const weighing = inScene && selected === "northBank" && scenePoint === "scale" && state.northCase && !state.northCase.verdict;
+    $("weighing-bench").hidden = !weighing;
+    if (weighing) {
+      const jin = World.north.reading(state.northCase);
+      $("scale-reading").textContent = (jin === 60 ? "空盘　" : "秤星　") + jin + " 斤";
+      $("weighing-bench").style.setProperty("--angle", (jin - 60) * 1.5 - 15 + "deg");
+      $("scale-weights").replaceChildren(...World.north.weights.map(w => {
+        const lifted = state.northCase.lifted.includes(w.id);
+        const button = el("button", lifted ? "已取下" : w.jin + "斤", "scale-weight");
+        button.type = "button"; button.dataset.action = w.id;
+        button.disabled = lifted;
+        button.setAttribute("aria-label", (lifted ? "已取下" : "取下") + w.jin + "斤" + w.name);
+        button.prepend(el("span", w.name));
+        return button;
+      }));
+    }
+    if (inScene && selected === "northBank" && point) {
+      if (!state.northCase && scenePoint !== "notice") $("place-lore").textContent += "先去公示栏看看那张寄到灭家的黄单。";
+      if (state.northCase?.verdict && scenePoint === "scale") $("place-lore").textContent = "砝码已收入架中，空盘停在零星。柜员给老秤贴上了一张复验条。";
+      if (state.inventory.northRoster && scenePoint === "counter") $("place-lore").textContent = World.north.ending;
+    }
+    const book = $("dispatch-book");
+    book.hidden = !(inScene && selected === "northBank" && scenePoint === "counter" && state.northCase?.verdict);
+    if (!book.hidden) {
+      const turned = Boolean(state.inventory.northRoster);
+      book.classList.toggle("turned", turned);
+      $("dispatch-folio").textContent = turned ? "渡务底册　卷七 · 次页" : "渡务底册　卷七 · 首页";
+      $("dispatch-heading").textContent = turned ? "同乡续单" : "半丁滞留费";
+      $("dispatch-entries").textContent = turned ? "灭建国　南田九号　半丁\n喻桂枝　东田三号　半丁\n陆阿满　西埂六号　半丁" : "脚印　已登北岸\n行李　仍在河中\n应催　灭家村半丁";
+      $("dispatch-seal").textContent = turned ? "交割　北干渠总栈" : "撤催　原单截回";
+      book.querySelector("button").hidden = turned;
+    }
     $("visitors").textContent = `${here ? "今日在场" : "抵达时在场"}　${visitors.map(([,p]) => p.name).join("、") || "暂无熟人"}`;
     const [latest, previous] = state.journal;
     const dispatch = previous?.kind === "water" && previous.day === latest.day ? " " + previous.text : "";
@@ -395,6 +435,8 @@
       ? actions.find(a => a.id === target.action && !a.disabled) : !here && actions.find(a => a.id === "travel"));
     const first = guided || actions.find(a => !a.disabled);
     if (guided) actions = [guided, ...actions.filter(a => a !== guided)];
+    if (weighing) actions = actions.filter(a => !World.north.weights.some(w => w.id === a.id));
+    if (!book.hidden) actions = actions.filter(a => a.id !== "turnRoster");
     const controls = actions.map(a => actionButton(a, a === first));
     $("local-actions").replaceChildren(...controls);
     if (here && fieldReceipt && !$("market-panel").querySelector(".field-receipt")) {
@@ -453,7 +495,7 @@
     $("duel-result").textContent = b.duel && latest.round ? `第 ${latest.round} 回合　${latest.text}` : "";
     let options = Encounters.commands(b, state);
     if (lost) options = [{ id: "retry", name: "重试战斗", desc: "体力与灵力恢复，重新读招。" }];
-    if (b.outcome) options.push({ id: "leave", name: "回到" + returnTo, desc: won && (foe.prize || b.thorReward) ? "掉落已收入背包，返回后可装备。" : "回去可在背包换装，再次挑战。" });
+    if (b.outcome) options.push({ id: "leave", name: "回到" + returnTo, desc: won && b.id === "scaleBeast" ? "信袋还在柜前，去翻看催缴底册。" : won && (foe.prize || b.thorReward) ? "掉落已收入背包，返回后可装备。" : "回去可在背包换装，再次挑战。" });
     $("commands").replaceChildren(...options.map((a,i) => {
       const button = actionButton(a, i === 0);
       if (a.priority !== undefined) button.prepend(el("span", `优先度 ${a.priority > 0 ? "+" : ""}${a.priority}`, "move-priority"));
@@ -531,7 +573,7 @@
     focusAction("local-sheet", action || previous?.action, "place-name");
   }
   function focusAction(container, id, fallback) {
-    const btn = [...$(container).querySelectorAll("button")].find(b => b.dataset.action === id && !b.disabled);
+    const btn = [...$(container).querySelectorAll("button")].find(b => b.dataset.action === id && !b.disabled && b.getClientRects().length);
     (btn || $(fallback)).focus({ preventScroll: true });
   }
   const chartView = $("chart-view");
@@ -1126,6 +1168,10 @@
       }
       if (id === "travel" && sceneOpen) { revealLocalScene(); return; }
       enterScene($("latest"));
+      if (!$("weighing-bench").hidden && World.north.weights.some(w => w.id === id)) {
+        ($("scale-weights").querySelector("button:not(:disabled)") || $("latest")).focus({ preventScroll: true });
+        return;
+      }
       focusAction("local-sheet", id === "buyJacket" && scenePoint === "rocket" ? "marketBag" : id, fieldReceipt ? "field-receipt" : "latest");
     }
     if (id === "travel") {
@@ -1259,7 +1305,7 @@
     gear: { name: "装备", ids: Object.keys(Encounters.gear) },
     material: { name: "材料", ids: ["herb"] },
     consumable: { name: "丹药", ids: ["pill"] },
-    evidence: { name: "凭证", ids: ["witness", "record", ...Object.keys(WaterCase.items), ...Object.keys(CanalChart.items), "ferryLog", "ferryGauge", "returnSlip", "pillRecipe"] },
+    evidence: { name: "凭证", ids: ["witness", "record", ...Object.keys(WaterCase.items), ...Object.keys(CanalChart.items), ...Object.keys(World.north.items), "ferryLog", "ferryGauge", "returnSlip", "pillRecipe"] },
   };
   const panelTitles = { character: "人物", bag: "背包", journal: "郡中纪事" };
   const artifactName = id => id ? World.items[id][0] : "未装备";

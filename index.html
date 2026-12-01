@@ -22,6 +22,7 @@
   <script src="first-rain.js" defer></script>
   <script src="canal-chart.js" defer></script>
   <script src="yanhui-ferry.js" defer></script>
+  <script src="north-bank.js" defer></script>
   <script src="alchemy.js" defer></script>
   <script src="stove-view.js" defer></script>
   <script src="world.js" defer></script>
@@ -131,6 +132,12 @@
             </div>
             <button class="scene-back" type="button">‹ 回山河图</button>
           </div>
+          <div id="northBank-scene" class="local-scene" hidden>
+            <div class="scene-board" id="northBank-points" role="group" aria-label="北岸渡务所交互地点" tabindex="-1">
+              <img class="map-art" id="northBank-art" data-src="art/locations/north-bank.webp" alt="沿河的公示栏、挂着老秤的棚屋和渡务柜台。" width="1536" height="1024">
+            </div>
+            <button class="scene-back" type="button">‹ 回山河图</button>
+          </div>
           <figcaption>
             <span class="map-traveler"><span class="hero-avatar" data-hero-art aria-hidden="true"></span><span id="map-position">灭霸在灭家村</span></span>
             <span id="travel-hint">点地名探路 · 赶路耗一日</span>
@@ -160,6 +167,16 @@
         <h2 id="place-name" tabindex="-1">灭家村</h2>
         <div id="place-vignette" class="place-vignette" data-site="village" aria-hidden="true"></div>
         <p id="place-lore"></p>
+        <section id="weighing-bench" aria-label="旧秤秤盘" hidden>
+          <div class="scale-dial" aria-hidden="true"><i></i></div>
+          <p><strong id="scale-reading"></strong><small>渡规　百二十斤折一丁</small></p>
+          <div id="scale-weights" aria-label="取下盘中砝码"></div>
+        </section>
+        <article id="dispatch-book" aria-label="柜上的催缴底册" hidden>
+          <small id="dispatch-folio"></small><h3 id="dispatch-heading"></h3>
+          <p id="dispatch-entries"></p><footer id="dispatch-seal"></footer>
+          <button type="button" data-action="turnRoster">掀起下一页 ›</button>
+        </article>
         <p class="visitors" id="visitors"></p>
         <div id="market-panel" class="market-panel" hidden></div>
         <details id="water-voices" hidden>
