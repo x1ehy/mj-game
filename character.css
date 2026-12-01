@@ -2,6 +2,8 @@
 .hero-portrait { display: block; position: relative; overflow: hidden; }
 .hero-stage .hero-portrait { width: 100%; height: 100%; overflow: visible; transform-origin: center bottom; }
 .hero-photo { display: block; }
+.worn-gear:not(:has(.worn-mask[href])) { display: none; }
+.worn-gear > path { fill: none; stroke: #252122; stroke-width: 3; stroke-linecap: round; }
 .hero-laugh, [data-mood="smug"] .hero-stern { display: none; }
 [data-mood="smug"] .hero-laugh { display: block; }
 
