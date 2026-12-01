@@ -128,6 +128,7 @@
     routeQuest = null;
     atlasReturn = null;
     chartOpen = false;
+    stove.leave();
     stoveOpen = false;
     legacyOpen = false;
     wallTaps = 0;
@@ -474,7 +475,7 @@
     $("stove-view").hidden = !activeSlot || !stoveOpen;
     $("story-view").hidden = !activeSlot || !story;
     if (!activeSlot || legacyOpen) return;
-    if (stoveOpen) renderStove();
+    if (stoveOpen) stove.render();
     else if (chartOpen) renderChart();
     else if (story) renderStory();
     else if (state.battle) renderBattle();
@@ -534,37 +535,17 @@
     (btn || $(fallback)).focus({ preventScroll: true });
   }
   const chartView = $("chart-view");
-  function renderStove(result = "") {
-    const b = state.brew;
-    $("stove-view").toggleAttribute("data-lit", !!b);
-    $("stove-view").style.setProperty("--ember", b ? b.heat / 8 : 0);
-    $("stove-supplies").textContent = `引气草 ×${state.inventory.herb || 0}　回气丸 ×${state.inventory.pill || 0}`;
-    $("stove-stage").textContent = b ? ["温炉 · 药叶初软", "合药 · 蒸汽渐浓", "凝丸 · 可开炉"][b.round] : "投料开炉";
-    const wind = b && (b.wind < 0 ? "冷风入炉 −1" : b.wind > 0 ? "炭火回旺 +1" : "炉风平稳 ±0");
-    $("stove-reading").textContent = b
-      ? `火候 ${b.heat}，下一息${wind}。将炉风与手法相加，保持在 2–8。` + (b.round === 2 ? "现可收一枚，续炼至 4–6 可收两枚。" : "")
-      : state.inventory.herb ? "按方投一株引气草。两息后可开炉，第三息火候正好可多成一枚。" : "药篓空了。去废渠的药圃采一株引气草再来。";
-    $("stove-meter").hidden = !b;
-    $("stove-meter").value = b?.heat ?? 0;
-    $("stove-result").textContent = result;
-    for (const btn of $("stove-view").querySelectorAll("[data-fire]")) {
-      const action = btn.dataset.fire;
-      btn.hidden = action === "light" ? !!b : !b || (action === "collect" && b.round !== 2);
-      btn.disabled = action === "light" && !state.inventory.herb;
-    }
-  }
+  const stove = StoveView.create(() => state, action => {
+    if (!stoveOpen || crossing || checkForNewerSave() || !World.tendStove(state, action)) return false;
+    save();
+    return true;
+  });
   function closeStove() {
     if (!stoveOpen || crossing || checkForNewerSave()) return;
+    stove.leave();
     cutScene(() => { stoveOpen = false; render(); restoreAtlas("openStove"); });
   }
   $("stove-back").addEventListener("click", closeStove);
-  $("stove-view").addEventListener("click", event => {
-    const btn = event.target.closest("[data-fire]");
-    if (!btn || !stoveOpen || crossing || checkForNewerSave() || !World.tendStove(state, btn.dataset.fire)) return;
-    save();
-    renderStove(state.brew ? "" : state.journal[0].text);
-    if (btn.hidden) ($("stove-view").querySelector("[data-fire]:not([hidden]):not(:disabled)") || $("stove-back")).focus();
-  });
   const atlasMap = $("atlas-map");
   document.addEventListener("click", event => {
     if (!activeSlot || crossing || state.inventory.legacyMask || event.button !== 0 ||
@@ -1845,6 +1826,7 @@
     activeSlot = null;
     opening = null;
     chartOpen = false;
+    stove.leave();
     stoveOpen = false;
     legacyOpen = false;
     wallTaps = 0;

@@ -18,7 +18,7 @@ const World = ((combat, water, rain, chart, ferry, alchemy) => {
   const slipValue = 4;
   const slipPills = 2;
   const items = {
-    pillRecipe: ["回气丸丹方", "一株引气草炼一炉。两次控火后可以收丹，续炼至火候 4–6 可多得一枚。"],
+    pillRecipe: ["回气丸丹方", "一株引气草炼一炉。沿炉上的药脉一笔走完全阵。归元阵收一枚，三花聚气阵收两枚。"],
     legacyMask: ["神豪口罩", "黑布洗得发灰，一侧用白线绣着山纹。袋里夹了张字条：「耳绳松了，自己打个结。嘉豪留。」"],
     ...water.items,
     ...chart.items,
@@ -132,6 +132,7 @@ const World = ((combat, water, rain, chart, ferry, alchemy) => {
   }
   function resumeSave(s) {
     upgradeSave(s);
+    alchemy.resume(s);
     if (s.battle && !s.battle.outcome) {
       // v0.1.0 saved active rounds. Refund the doses still listed in their battle log.
       const dose = `灭霸服下${combat.pill.name}，灵力 +`;
@@ -464,7 +465,7 @@ const World = ((combat, water, rain, chart, ferry, alchemy) => {
   }
   return { places, people, items, deeds, boundary, realmNames, chart, ferry, discoveryIds: Object.keys(discoveries), breakthrough, fresh, realm, relation, describe, armorScale, upgradeSave, resumeSave,
     locationOf, rocketStall, marketPrices, orders, act, placeAvailable, travel, equip, fight, victoryReport, receiveLegacy,
-    alchemy, tendStove: (s, action, random) => alchemy.fire(s, action, log, random) };
+    alchemy, tendStove: (s, action) => alchemy.fire(s, action, log) };
 })(typeof module !== "undefined" && module.exports ? require("./encounters.js") : Encounters,
    typeof module !== "undefined" && module.exports ? require("./water-case.js") : WaterCase,
    typeof module !== "undefined" && module.exports ? require("./first-rain.js") : FirstRain,

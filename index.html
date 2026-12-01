@@ -23,6 +23,7 @@
   <script src="canal-chart.js" defer></script>
   <script src="yanhui-ferry.js" defer></script>
   <script src="alchemy.js" defer></script>
+  <script src="stove-view.js" defer></script>
   <script src="world.js" defer></script>
   <script src="quests.js" defer></script>
   <script src="save-slots.js" defer></script>
@@ -256,16 +257,27 @@
     <header><div><small>学宫东厢 · 备用小炉</small><h1 id="stove-title" tabindex="-1">回气丸</h1></div>
       <button id="stove-back" type="button">← 回学宫</button></header>
     <div class="stove-smoke" aria-hidden="true"><i></i><i></i></div>
+    <div class="stove-workspace">
+    <svg id="stove-board" viewBox="0 0 300 300" role="group" aria-label="炉盖丹阵" aria-describedby="stove-reading">
+      <circle class="stove-plate" cx="150" cy="150" r="144"/>
+      <circle class="stove-rim" cx="150" cy="150" r="135"/>
+      <circle class="stove-ticks" cx="150" cy="150" r="128"/>
+      <g id="stove-edges"></g>
+      <path id="stove-ink" fill="none"/>
+      <g id="stove-nodes"></g>
+    </svg>
     <section class="stove-bench">
       <p id="stove-supplies"></p>
-      <div aria-live="polite" aria-atomic="true"><h2 id="stove-stage"></h2><p id="stove-reading"></p><p id="stove-result"></p></div>
-      <meter id="stove-meter" aria-label="当前火候" min="0" max="10" low="2" high="8" optimum="5"></meter>
+      <h2 id="stove-stage"></h2><p id="stove-reading"></p>
+      <p id="stove-result" role="status"></p>
       <div class="stove-tools" aria-label="炉台操作">
-        <button type="button" data-fire="light">投引气草 · 点炉</button>
-        <button type="button" data-fire="stoke">添柴 +2</button><button type="button" data-fire="hold">稳火 ±0</button><button type="button" data-fire="vent">收火 −2</button>
-        <button type="button" data-fire="collect">开炉收一枚</button>
+        <button type="button" data-fire="light">归元阵 · 一枚</button><button type="button" data-fire="lightDouble">三花聚气阵 · 两枚</button>
+        <button type="button" data-fire="reset" hidden>重新起笔</button>
+        <button type="button" id="stove-mode" aria-pressed="false" hidden>逐点连线</button>
+        <button type="button" data-fire="collect" hidden>开炉收丹</button>
       </div>
     </section>
+    </div>
   </main>
   <main id="chart-view" aria-labelledby="chart-title" hidden>
     <img id="archive-art" data-src="art/locations/academy-archive.webp" alt="" width="1536" height="1024">

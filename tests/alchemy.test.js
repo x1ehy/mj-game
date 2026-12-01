@@ -18,37 +18,61 @@ function apprentice() {
   assert.equal(s.inventory.herb, 1);
   return s;
 }
-test("a saved batch charges once and a safe early harvest supplies a combat dose", () => {
+test("a single stroke survives reload, charges once and yields a combat dose", () => {
   let s = apprentice();
-  const fire = id => W.tendStove(s, id, () => .5);
+  const fire = id => W.tendStove(s, id);
   assert.ok(fire("light"));
-  assert.equal(fire("light"), false);
-  assert.equal(fire("collect"), false);
-  assert.ok(fire("hold"));
+  for (const action of ["lightDouble", "collect", 0]) assert.equal(fire(action), false);
+  assert.ok(fire(1)); assert.ok(fire(0));
+  for (const action of [1, 2, 0]) assert.equal(fire(action), false);
   W.travel(s, "village");
-  assert.equal(fire("hold"), false);
-  s = W.resumeSave(JSON.parse(JSON.stringify(s)));
+  assert.equal(fire(4), false);
+  s = W.resumeSave(structuredClone(s));
   assert.ok(W.alchemy.valid(s));
+  assert.deepEqual(s.brew.path, [1, 0]);
   W.travel(s, "academy");
-  assert.ok(fire("hold"));
-  assert.ok(fire("collect"));
+  for (const action of [4, 3, 2, 1, 3, "collect"]) assert.ok(fire(action));
   assert.equal(fire("collect"), false);
   assert.deepEqual([s.inventory.herb, s.inventory.pill], [0, 1]);
-  W.travel(s, "canal"); W.act(s, "spar");
-  s.battle.spirit = 0;
+  W.travel(s, "canal"); W.act(s, "spar"); s.battle.spirit = 0;
   assert.ok(W.fight(s, "pill"));
   assert.deepEqual([s.inventory.pill, s.battle.spirit], [0, 1]);
 });
-test("final heat sets double or ordinary yield; excessive and insufficient heat spoil the batch", () => {
-  for (const [wind, actions, count] of [
-    [.5, ["hold","hold","hold"], 2], [.5, ["hold","hold","vent"], 1],
-    [.99, ["stoke","stoke"], 0], [0, ["vent"], 0],
+
+test("a different valid route works; a retry keeps the original herb and pattern", () => {
+  for (const [light, path, pills] of [
+    ["light", [3, 4, 0, 1, 2, 3, 1], 1],
+    ["lightDouble", [5, 0, 2, 4, 0, 1, 2, 3, 4, 5], 2],
   ]) {
     const s = apprentice();
-    for (const id of ["light", ...actions]) assert.ok(W.tendStove(s, id, () => wind));
-    assert.equal(s.inventory.pill || 0, count);
-    assert.equal(s.brew, undefined);
+    for (const action of [light, path[0], path[1], "reset", ...path]) assert.ok(W.tendStove(s, action));
+    assert.equal(W.tendStove(s, "reset"), false);
+    assert.ok(W.tendStove(s, "collect"));
+    assert.deepEqual([s.inventory.herb, s.inventory.pill], [0, pills]);
     assert.equal(W.tendStove(s, "light"), false);
-    assert.ok(W.alchemy.valid(s));
   }
+});
+
+test("old paid batches retain their progress and an earned harvest", () => {
+  for (const round of [0, 1, 2]) {
+    const s = apprentice();
+    s.inventory.herb = 0;
+    s.brew = { round, heat: 4, wind: -1 };
+    assert.ok(W.alchemy.valid(s));
+    W.resumeSave(s);
+    assert.ok(W.alchemy.valid(s));
+    assert.equal(s.brew.path.length, [0, 3, 7][round]);
+    assert.equal(W.tendStove(s, "collect"), round === 2);
+    assert.equal(s.inventory.herb, 0);
+  }
+});
+
+test("save validation rejects impossible strokes and unknown patterns", () => {
+  const s = apprentice();
+  for (const path of [[1, 0, 1], [1, 4], [0], [1, 10], ["1"], null]) {
+    s.brew = { pattern: "simple", path };
+    assert.equal(W.alchemy.valid(s), false);
+  }
+  s.brew = { pattern: "constructor", path: [] };
+  assert.equal(W.alchemy.valid(s), false);
 });
