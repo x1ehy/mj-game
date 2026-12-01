@@ -15,12 +15,14 @@
   <link rel="stylesheet" href="start.css">
   <link rel="stylesheet" href="cultivation.css">
   <link rel="stylesheet" href="scene-views.css">
+  <link rel="stylesheet" href="alchemy.css">
   <link rel="stylesheet" href="field-interactions.css">
   <script src="encounters.js" defer></script>
   <script src="water-case.js" defer></script>
   <script src="first-rain.js" defer></script>
   <script src="canal-chart.js" defer></script>
   <script src="yanhui-ferry.js" defer></script>
+  <script src="alchemy.js" defer></script>
   <script src="world.js" defer></script>
   <script src="quests.js" defer></script>
   <script src="save-slots.js" defer></script>
@@ -92,7 +94,7 @@
         <h1 id="atlas-title">青瓦郡山河图</h1>
         <p id="world-premise">天门闭了三十年。仙盟重划灵脉，灭家的田要在第五日交割。</p>
       </div>
-      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.7.0</small></div>
+      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.8.0</small></div>
     </header>
     <section class="atlas-dispatch" aria-label="追踪任务">
       <div class="quest-heading"><span class="field-label">追踪任务</span><span id="quest-deadline"></span></div>
@@ -250,6 +252,21 @@
     <div id="ledger-content"></div>
     <p id="ledger-feedback" class="screen-reader" role="status"></p>
   </dialog>
+  <main id="stove-view" aria-labelledby="stove-title" hidden>
+    <header><div><small>学宫东厢 · 备用小炉</small><h1 id="stove-title" tabindex="-1">回气丸</h1></div>
+      <button id="stove-back" type="button">← 回学宫</button></header>
+    <div class="stove-smoke" aria-hidden="true"><i></i><i></i></div>
+    <section class="stove-bench">
+      <p id="stove-supplies"></p>
+      <div aria-live="polite" aria-atomic="true"><h2 id="stove-stage"></h2><p id="stove-reading"></p><p id="stove-result"></p></div>
+      <meter id="stove-meter" aria-label="当前火候" min="0" max="10" low="2" high="8" optimum="5"></meter>
+      <div class="stove-tools" aria-label="炉台操作">
+        <button type="button" data-fire="light">投引气草 · 点炉</button>
+        <button type="button" data-fire="stoke">添柴 +2</button><button type="button" data-fire="hold">稳火 ±0</button><button type="button" data-fire="vent">收火 −2</button>
+        <button type="button" data-fire="collect">开炉收一枚</button>
+      </div>
+    </section>
+  </main>
   <main id="chart-view" aria-labelledby="chart-title" hidden>
     <img id="archive-art" data-src="art/locations/academy-archive.webp" alt="" width="1536" height="1024">
     <header class="chart-head"><div><small>学宫 · 西厢旧档</small><h1 id="chart-title" tabindex="-1">雨后旧渠图</h1></div><button id="chart-close" type="button">← 合卷回学宫</button></header>

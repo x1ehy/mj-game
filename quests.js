@@ -117,6 +117,12 @@ const Quests = ((world, water, rain) => {
     tasks.push({ id: "sluice", title: "重开废渠",
       ...(s.cleared.sluice ? { result: "功德水表已停摆，获得手持法器分水令。" }
         : { step: nextAction(s, "fight", "canal"), note: "打赢功德水表可得分水令。交手不耗郡历。" }) });
+    if (s.place === "academy" || s.alchemyStage) {
+      const side = { id: "alchemy", title: world.alchemy.title };
+      if (s.alchemyStage === "learned") tasks.push({ ...side, result: "已领回气丸丹方。可随时到学宫备用小炉炼丹。" });
+      else tasks.push({ ...side, step: nextAction(s, s.alchemyStage ? "correctScale" : "inspectPills", "academy"),
+        note: "学宫东厢的备用小炉旁，药童正对着一盘焦丹犯愁。" });
+    }
     return tasks;
   }
   function tracked(tasks, id) {

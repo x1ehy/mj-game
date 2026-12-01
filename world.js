@@ -1,7 +1,7 @@
 "use strict";
 
 // Classic scripts also work when the player opens index.html directly from disk.
-const World = ((combat, water, rain, chart, ferry) => {
+const World = ((combat, water, rain, chart, ferry, alchemy) => {
   const places = {
     ferry: { name: "雁回渡", x: 53, y: 20, tag: "停航旧渡 · 北岸勘井", desc: "空船系在岸边。码头木牌写着「今日停航」，落款刚换成今天。" },
     village: { name: "灭家村", x: 22, y: 72, tag: "灵田 · 渡口", desc: "灭建国种了三十年的田。村口石碑新刷了一层白漆，把田主那一栏也刷白了。" },
@@ -18,6 +18,7 @@ const World = ((combat, water, rain, chart, ferry) => {
   const slipValue = 4;
   const slipPills = 2;
   const items = {
+    pillRecipe: ["回气丸丹方", "一株引气草炼一炉。两次控火后可以收丹，续炼至火候 4–6 可多得一枚。"],
     legacyMask: ["神豪口罩", "黑布洗得发灰，一侧用白线绣着山纹。袋里夹了张字条：「耳绳松了，自己打个结。嘉豪留。」"],
     ...water.items,
     ...chart.items,
@@ -384,6 +385,7 @@ const World = ((combat, water, rain, chart, ferry) => {
     const result = [];
     const add = (id, name, desc, run, disabled = false, kind) => result.push({ id, name, desc, run, disabled, kind });
     chart.orders(s, add, log);
+    alchemy.orders(s, add, log);
     ferry.orders(s, add, log, () => { s.battle = combat.start("wellLion", s); });
     rain.orders(s, add, log, passDay);
     water.orders(s, add, log);
@@ -461,11 +463,13 @@ const World = ((combat, water, rain, chart, ferry) => {
     return true;
   }
   return { places, people, items, deeds, boundary, realmNames, chart, ferry, discoveryIds: Object.keys(discoveries), breakthrough, fresh, realm, relation, describe, armorScale, upgradeSave, resumeSave,
-    locationOf, rocketStall, marketPrices, orders, act, placeAvailable, travel, equip, fight, victoryReport, receiveLegacy };
+    locationOf, rocketStall, marketPrices, orders, act, placeAvailable, travel, equip, fight, victoryReport, receiveLegacy,
+    alchemy, tendStove: (s, action, random) => alchemy.fire(s, action, log, random) };
 })(typeof module !== "undefined" && module.exports ? require("./encounters.js") : Encounters,
    typeof module !== "undefined" && module.exports ? require("./water-case.js") : WaterCase,
    typeof module !== "undefined" && module.exports ? require("./first-rain.js") : FirstRain,
    typeof module !== "undefined" && module.exports ? require("./canal-chart.js") : CanalChart,
-   typeof module !== "undefined" && module.exports ? require("./yanhui-ferry.js") : YanhuiFerry);
+   typeof module !== "undefined" && module.exports ? require("./yanhui-ferry.js") : YanhuiFerry,
+   typeof module !== "undefined" && module.exports ? require("./alchemy.js") : Alchemy);
 
 if (typeof module !== "undefined" && module.exports) module.exports = World;

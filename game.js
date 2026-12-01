@@ -15,6 +15,7 @@
   let routeQuest = null;
   let atlasReturn = null;
   let chartOpen = false;
+  let stoveOpen = false;
   let legacyOpen = false;
   let wallTaps = 0;
   let story = null;
@@ -93,7 +94,7 @@
     } else if (s.equipped !== null && (typeof s.equipped !== "string" || !Object.hasOwn(Encounters.gear, s.equipped) || !s.inventory[s.equipped])) return false;
     if (!["furnace", "sluice"].every(key => typeof s.cleared[key] === "boolean")) return false;
     if (s.version >= 2 && !WaterCase.valid(s)) return false;
-    if (!FirstRain.valid(s) || !CanalChart.valid(s) || !World.ferry.valid(s)) return false;
+    if (!FirstRain.valid(s) || !CanalChart.valid(s) || !World.ferry.valid(s) || !World.alchemy.valid(s)) return false;
     if (!Array.isArray(s.journal) || !s.journal.length || !s.journal.every(x => x && isCount(x.day) && typeof x.text === "string")) return false;
     const b = s.battle;
     if (b === null) return true;
@@ -127,6 +128,7 @@
     routeQuest = null;
     atlasReturn = null;
     chartOpen = false;
+    stoveOpen = false;
     legacyOpen = false;
     wallTaps = 0;
     story = null;
@@ -379,6 +381,9 @@
         ...actions.filter(a => a.id !== "fileChart" && a.id !== "copyChart")];
     }
     actions = renderMarket(marketPoint, actions);
+    if (here && selected === "academy" && state.alchemyStage === "learned") {
+      actions.unshift({ id: "openStove", name: state.brew ? "回备用小炉续炼" : "去备用小炉炼丹", desc: "回气丸丹方 · 每炉一株引气草。" });
+    }
     if (point) {
       actions = actions.filter(action => pointForAction(selected, action.id) === scenePoint || action.id === "wait");
       actions.push({ id: "clearScenePoint", name: `查看${place.name}全部行动` });
@@ -460,15 +465,17 @@
   function render() {
     cancelCrossing();
     stopPlayback();
-    const sceneView = chartOpen || legacyOpen || Boolean(story);
+    const sceneView = chartOpen || stoveOpen || legacyOpen || Boolean(story);
     $("game-binding").hidden = !activeSlot || sceneView;
     $("battle-view").hidden = !activeSlot || !state.battle;
     $("atlas-view").hidden = !activeSlot || !!state.battle || sceneView;
     $("legacy-view").hidden = !activeSlot || !legacyOpen;
     $("chart-view").hidden = !activeSlot || !chartOpen;
+    $("stove-view").hidden = !activeSlot || !stoveOpen;
     $("story-view").hidden = !activeSlot || !story;
     if (!activeSlot || legacyOpen) return;
-    if (chartOpen) renderChart();
+    if (stoveOpen) renderStove();
+    else if (chartOpen) renderChart();
     else if (story) renderStory();
     else if (state.battle) renderBattle();
     else renderAtlas();
@@ -527,6 +534,37 @@
     (btn || $(fallback)).focus({ preventScroll: true });
   }
   const chartView = $("chart-view");
+  function renderStove(result = "") {
+    const b = state.brew;
+    $("stove-view").toggleAttribute("data-lit", !!b);
+    $("stove-view").style.setProperty("--ember", b ? b.heat / 8 : 0);
+    $("stove-supplies").textContent = `引气草 ×${state.inventory.herb || 0}　回气丸 ×${state.inventory.pill || 0}`;
+    $("stove-stage").textContent = b ? ["温炉 · 药叶初软", "合药 · 蒸汽渐浓", "凝丸 · 可开炉"][b.round] : "投料开炉";
+    const wind = b && (b.wind < 0 ? "冷风入炉 −1" : b.wind > 0 ? "炭火回旺 +1" : "炉风平稳 ±0");
+    $("stove-reading").textContent = b
+      ? `火候 ${b.heat}，下一息${wind}。将炉风与手法相加，保持在 2–8。` + (b.round === 2 ? "现可收一枚，续炼至 4–6 可收两枚。" : "")
+      : state.inventory.herb ? "按方投一株引气草。两息后可开炉，第三息火候正好可多成一枚。" : "药篓空了。去废渠的药圃采一株引气草再来。";
+    $("stove-meter").hidden = !b;
+    $("stove-meter").value = b?.heat ?? 0;
+    $("stove-result").textContent = result;
+    for (const btn of $("stove-view").querySelectorAll("[data-fire]")) {
+      const action = btn.dataset.fire;
+      btn.hidden = action === "light" ? !!b : !b || (action === "collect" && b.round !== 2);
+      btn.disabled = action === "light" && !state.inventory.herb;
+    }
+  }
+  function closeStove() {
+    if (!stoveOpen || crossing || checkForNewerSave()) return;
+    cutScene(() => { stoveOpen = false; render(); restoreAtlas("openStove"); });
+  }
+  $("stove-back").addEventListener("click", closeStove);
+  $("stove-view").addEventListener("click", event => {
+    const btn = event.target.closest("[data-fire]");
+    if (!btn || !stoveOpen || crossing || checkForNewerSave() || !World.tendStove(state, btn.dataset.fire)) return;
+    save();
+    renderStove(state.brew ? "" : state.journal[0].text);
+    if (btn.hidden) ($("stove-view").querySelector("[data-fire]:not([hidden]):not(:disabled)") || $("stove-back")).focus();
+  });
   const atlasMap = $("atlas-map");
   document.addEventListener("click", event => {
     if (!activeSlot || crossing || state.inventory.legacyMask || event.button !== 0 ||
@@ -1050,6 +1088,11 @@
     if (!button || button.disabled || crossing || checkForNewerSave()) return;
     const id = button.dataset.action;
     if (id === "readRain") { openShelter(); return; }
+    if (id === "openStove") {
+      rememberAtlas(id);
+      cutScene(() => { stoveOpen = true; render(); window.scrollTo(0, 0); $("stove-title").focus(); });
+      return;
+    }
     if (id === "alignChart" || id === "readChart") { openChart(id); return; }
     if (id === "advance") { openTrial(); return; }
     if (id === "cancel") { selectPlace(state.place); return; }
@@ -1235,7 +1278,7 @@
     gear: { name: "装备", ids: Object.keys(Encounters.gear) },
     material: { name: "材料", ids: ["herb"] },
     consumable: { name: "丹药", ids: ["pill"] },
-    evidence: { name: "凭证", ids: ["witness", "record", ...Object.keys(WaterCase.items), ...Object.keys(CanalChart.items), "ferryLog", "ferryGauge", "returnSlip"] },
+    evidence: { name: "凭证", ids: ["witness", "record", ...Object.keys(WaterCase.items), ...Object.keys(CanalChart.items), "ferryLog", "ferryGauge", "returnSlip", "pillRecipe"] },
   };
   const panelTitles = { character: "人物", bag: "背包", journal: "郡中纪事" };
   const artifactName = id => id ? World.items[id][0] : "未装备";
@@ -1802,6 +1845,7 @@
     activeSlot = null;
     opening = null;
     chartOpen = false;
+    stoveOpen = false;
     legacyOpen = false;
     wallTaps = 0;
     story = null;
@@ -1920,6 +1964,10 @@
   $("nav-clear").addEventListener("click", () => openReset(activeSlot));
   document.addEventListener("keydown", event => {
     if (!activeSlot || trialDialog.open) return;
+    if (stoveOpen) {
+      if (event.key === "Escape" && !event.repeat) { event.preventDefault(); closeStove(); }
+      return;
+    }
     if (legacyOpen) {
       if (event.key === "Escape" && !event.repeat) { event.preventDefault(); closeLegacy(); }
       return;
