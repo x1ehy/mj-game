@@ -63,9 +63,9 @@ test("stone lion telegraphs an interruptible heavy hit and awards its gear once"
   const day = state.day;
   assert.ok(W.act(state, "challengeLion"));
   assert.ok(W.ferry.valid(state));
-  assert.match(C.forecast(state.battle, state).hint, /下一回合/);
+  assert.equal(C.roundReport(state.battle).title, "选择招式");
   assert.ok(W.fight(state, "hit"));
-  assert.equal(C.forecast(state.battle, state).warning, true);
+  assert.equal(C.roundReport(state.battle).charging, true);
   assert.ok(W.fight(state, "snap"));
   assert.equal(state.battle.health, 24_000);
   assert.ok(C.intent(state.battle).exposed);

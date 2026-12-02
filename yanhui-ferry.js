@@ -58,7 +58,7 @@ const YanhuiFerry = (() => {
         });
     }
     if (["bank", "admitted", "done"].includes(current) && !s.inventory.dutyTag) {
-      add("challengeLion", "和七号井石狮交手", "可选首领。石狮举起班牌后，下一回合会盖下重印。", startBattle);
+      add("challengeLion", "和七号井石狮交手", "可选首领。石狮把旧班牌抱在怀里。", startBattle);
     }
     if (current === "admitted") {
       add("examineNorthWell", "探查七号井", "把竹尺伸到井口，看看水究竟往哪走。", () => {

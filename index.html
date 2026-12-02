@@ -23,6 +23,7 @@
   <script src="canal-chart.js" defer></script>
   <script src="yanhui-ferry.js" defer></script>
   <script src="north-bank.js" defer></script>
+  <script src="canal-depot.js" defer></script>
   <script src="alchemy.js" defer></script>
   <script src="stove-view.js" defer></script>
   <script src="world.js" defer></script>
@@ -96,7 +97,7 @@
         <h1 id="atlas-title">青瓦郡山河图</h1>
         <p id="world-premise">天门闭了三十年。仙盟重划灵脉，灭家的田要在第五日交割。</p>
       </div>
-      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.8.0</small></div>
+      <div class="almanac"><span>郡历</span><strong id="day">第 1 日</strong><small id="game-version" class="game-version">v0.9.0</small></div>
     </header>
     <section class="atlas-dispatch" aria-label="追踪任务">
       <div class="quest-heading"><span class="field-label">追踪任务</span><span id="quest-deadline"></span></div>
@@ -138,6 +139,12 @@
             </div>
             <button class="scene-back" type="button">‹ 回山河图</button>
           </div>
+          <div id="depot-scene" class="local-scene" hidden>
+            <div class="scene-board" id="depot-points" role="group" aria-label="北干渠总栈交互地点" tabindex="-1">
+              <img class="map-art" id="depot-art" data-src="art/locations/canal-depot.webp" alt="木闸引水过栈，账房挑着夜灯，下游两沟并排通向试水田。" width="1536" height="1024">
+            </div>
+            <button class="scene-back" type="button">‹ 回山河图</button>
+          </div>
           <figcaption>
             <span class="map-traveler"><span class="hero-avatar" data-hero-art aria-hidden="true"></span><span id="map-position">灭霸在灭家村</span></span>
             <span id="travel-hint">点地名探路 · 赶路耗一日</span>
@@ -167,6 +174,11 @@
         <h2 id="place-name" tabindex="-1">灭家村</h2>
         <div id="place-vignette" class="place-vignette" data-site="village" aria-hidden="true"></div>
         <p id="place-lore"></p>
+        <figure id="field-gauges" hidden>
+          <figcaption id="gauge-caption"></figcaption>
+          <div class="field-channel"><span></span><strong></strong></div>
+          <div class="field-channel"><span></span><strong></strong></div>
+        </figure>
         <section id="weighing-bench" aria-label="旧秤秤盘" hidden>
           <div class="scale-dial" aria-hidden="true"><i></i></div>
           <p><strong id="scale-reading"></strong><small>渡规　百二十斤折一丁</small></p>
@@ -246,6 +258,7 @@
           <div class="announcement" id="announcement" data-tone="neutral">
             <div class="announcement-heading"><span class="announcement-label" id="announcement-label"></span><h2 id="announcement-title"></h2></div>
             <p id="announcement-description"></p>
+            <button id="battle-intel" class="text-button" type="button" aria-haspopup="dialog" hidden>查看敌方情报</button>
           </div>
         </div>
         <div class="battle-command-rack">
@@ -261,7 +274,7 @@
       <p class="starter-tip" id="duel-tip" hidden><strong>切磋提示</strong> <span id="duel-tip-copy"></span></p>
       <p id="battle-reply" class="battle-reply"></p>
       <p id="duel-result" hidden></p>
-      <details class="match-details" id="duel-details" hidden><summary>查看双方属性</summary><p id="duel-attributes"></p></details>
+      <details class="match-details" id="duel-details" hidden><summary>查看属性</summary><p id="duel-attributes"></p></details>
       <ol class="history-list" id="history-list" reversed></ol>
     </details>
   </main>

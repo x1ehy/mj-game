@@ -125,6 +125,7 @@ const Quests = ((world, water, rain) => {
           alternatives: c && !c.verdict ? [nextAction(s, "challengeScale", "northBank")].filter(Boolean) : [] });
       }
     }
+    if (s.inventory.northRoster) tasks.push(world.depot.task(s, (action, place) => nextAction(s, action, place)));
     tasks.push({ id: "bank", title: "帮灭建国修田埂",
       ...(s.inventory.shoes ? { result: "田埂修好了，踩泥草鞋已收入背包，可穿在鞋子位。" }
         : { step: nextAction(s, "mendBank", "village"), note: "修田埂耗 1 日，报酬是身法 +120 的踩泥草鞋。" }) });
@@ -143,7 +144,7 @@ const Quests = ((world, water, rain) => {
     const active = tasks.filter(t => !t.result);
     return active.find(t => t.id === id) || active.find(t => t.id === "land")
       || active.find(t => t.id === "water") || active.find(t => t.id === "rain") || active.find(t => t.id === "chart")
-      || active.find(t => t.id === "ferry") || active.find(t => t.id === "northCase") || active[0];
+      || active.find(t => t.id === "ferry") || active.find(t => t.id === "northCase") || active.find(t => t.id === "depot") || active[0];
   }
   function describe(step, s) {
     if (!step) return "";
