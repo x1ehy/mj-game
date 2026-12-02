@@ -100,6 +100,8 @@
     if (s.version === 5 && (typeof s.realm !== "string" || !Object.hasOwn(World.realmNames, s.realm) || typeof s.hideTips !== "boolean"
       || !Array.isArray(s.discoveries) || !s.discoveries.every(id => World.discoveryIds.includes(id)))) return false;
     if (!Object.entries(s.inventory).every(([id, n]) => Object.hasOwn(World.items, id) && isCount(n))) return false;
+    if (s.foeIntel !== undefined && (!Array.isArray(s.foeIntel) || new Set(s.foeIntel).size !== s.foeIntel.length ||
+        !s.foeIntel.every(id => typeof id === "string" && Object.hasOwn(Encounters.foes, id)))) return false;
     if (s.version >= 4) {
       if (!s.equipped || typeof s.equipped !== "object" || Array.isArray(s.equipped)
         || Object.keys(s.equipped).length !== Object.keys(Encounters.slots).length) return false;
@@ -241,7 +243,7 @@
     let field = "", duel = "";
     if (!state.hideTips) {
       if (battle?.duel && battle.round === 1 && !battle.outcome) {
-        duel = battle.id === "riverWarden" ? "留意河伯的双手。提链后备好打断或炉盖，关闸时可以抢攻。" : "开打先看指令上的优先度。托尔举锤后，下一回合留意敌方预告。";
+        duel = "双方各自选招，先比优先度，再比身法。首战分出胜负后，郡中纪事会收录对手的情报。";
       } else if (!battle) {
         if (state.inventory.shoes && state.equipped.feet !== "shoes" && state.day <= 6) {
           field = "草鞋已入包。打开背包的「装备 → 鞋子」即可穿上。";
@@ -488,7 +490,10 @@
   function renderBattle() {
     renderTips();
     mountHero($("arena-art").querySelector(".hero-stage"));
-    const b = state.battle, foe = Encounters.foes[b.id], info = Encounters.forecast(b, state);
+    const b = state.battle, foe = Encounters.foes[b.id], info = Encounters.roundReport(b);
+    const known = state.foeIntel?.includes(b.id);
+    $("battle-intel").hidden = !known;
+    $("battle-intel").textContent = b.newIntel ? "敌方情报已录入 · 查看" : "查看敌方情报";
     const won = b.outcome === "victory", lost = b.outcome === "defeat";
     $("battle-save-note").hidden = !!b.outcome;
     $("case-title").textContent = foe.caseTitle; $("case-premise").textContent = foe.intro;
@@ -509,18 +514,19 @@
     $("enemy-name").textContent = foe.title;
     const returnTo = sceneOpen ? localScenes[state.place]?.points[scenePoint]?.name || World.places[state.place].name : "山河图";
     $("leave-battle").textContent = "← 回" + returnTo;
-    $("enemy-meter-label").textContent = b.duel || b.id === "thor" ? "架势" : "外壳";
+    $("enemy-meter-label").textContent = Encounters.meterName(b.id);
     $("furnace-art").hidden = b.id !== "furnace"; $("round-number").textContent = `第 ${b.round} 回合`;
     meter("armor", b.armor, foe.armor); meter("health", b.health, b.maxHealth);
     $("spirit-value").textContent = b.spirit; $("spirit-max").textContent = b.maxSpirit;
-    $("announcement").dataset.tone = b.outcome || (info.warning ? "warning" : "neutral");
+    $("announcement").dataset.tone = b.outcome || "neutral";
     $("announcement-label").textContent = won ? "胜利" : lost ? "战败" : info.label;
     $("announcement-title").textContent = won ? foe.victory : lost ? "灭霸先躺为敬" : info.title;
     $("announcement-description").textContent = won ? World.victoryReport(b.id, b.thorReward) : lost ? "可立即重试，或回到地图继续游历。" : info.hint;
     $("duel-details").hidden = !b.duel;
     if (b.duel) {
       const hero = Encounters.attributes(state);
-      $("duel-attributes").textContent = `灭霸　攻击 ${hero.attack} · 防御 ${hero.defense} · 身法 ${hero.speed}\n${foe.title}　攻击 ${foe.attack} · 防御 ${foe.defense} · 身法 ${foe.speed}`;
+      $("duel-attributes").textContent = `灭霸　攻击 ${hero.attack} · 防御 ${hero.defense} · 身法 ${hero.speed}\n` +
+        (known ? `${foe.title}　攻击 ${foe.attack} · 防御 ${foe.defense} · 身法 ${foe.speed}` : "敌方属性待交手后收录。");
     }
     const latest = b.turns[0];
     $("duel-result").hidden = !b.duel || !latest.round;
@@ -1345,7 +1351,7 @@
     consumable: { name: "丹药", ids: ["pill"] },
     evidence: { name: "凭证", ids: ["witness", "record", ...Object.keys(WaterCase.items), ...Object.keys(CanalChart.items), ...Object.keys(World.north.items), "ferryLog", "ferryGauge", "returnSlip", "pillRecipe"] },
   };
-  const panelTitles = { character: "人物", bag: "背包", journal: "郡中纪事" };
+  const panelTitles = { character: "人物", bag: "背包", journal: "郡中纪事", intel: "敌方情报" };
   const artifactName = id => id ? World.items[id][0] : "未装备";
   // Cells are in reading order in the 3 × 3 equipment atlas.
   const equipmentArt = ["shoes", "jacket", "trousers", "cap", "tallyBand", "buckle", "reedBell", "lid", "seal"];
@@ -1461,7 +1467,7 @@
     training.append(equipment, el("h3", "战斗招式"), effectList([
       { name: "普通攻击", desc: `攻击 + 招式威力 − 对手防御，保底为攻击的 5%。普攻威力 +0，抓到破绽再加 ${technique}。` },
       { name, desc: `可打断符咒或蓄雷。免费，出手后冷却 ${cooldown} 回合。` },
-      ...(state.equipped.weapon === "lid" ? [] : [{ name: Encounters.stance.name + " · 试锤台", desc: Encounters.stance.desc }]),
+      ...(state.equipped.weapon === "lid" ? [] : [Encounters.stance]),
       ...Encounters.artifactEffects(state.equipped.weapon, state),
     ]));
     const layout = el("div", undefined, "character-layout");
@@ -1693,7 +1699,33 @@
     layout.append(list, detail);
     body.append(layout);
   }
+  function renderIntel(body) {
+    const ids = [...(state.foeIntel || [])].reverse();
+    const current = state.battle?.id;
+    if (ids.includes(current)) ids.unshift(...ids.splice(ids.indexOf(current), 1));
+    body.append(ledgerButton("intel-back", "‹ 郡中纪事"));
+    if (!ids.length) body.append(el("p", "完成一场交手后，即可在这里查看对手的招式、属性与破绽。胜负均可收录。"));
+    for (const id of ids) {
+      const foe = Encounters.foes[id];
+      const page = el("details", undefined, "foe-entry");
+      page.open = id === ids[0];
+      page.dataset.foe = id;
+      const heading = el("summary");
+      heading.append(el("strong", foe.title), el("small", foe.place));
+      const moves = el("ul");
+      for (const skill of Encounters.techniques(id)) {
+        const row = el("li");
+        row.append(el("small", skill.type), el("span", skill.name));
+        moves.append(row);
+      }
+      page.append(heading, el("div", undefined, "foe-portrait"),
+        el("p", `${Encounters.meterName(id)} ${foe.armor} · 攻击 ${foe.attack} · 防御 ${foe.defense} · 身法 ${foe.speed}`),
+        el("p", foe.intel), moves);
+      body.append(page);
+    }
+  }
   function renderJournal(body) {
+    body.append(ledgerButton("journal-intel", `敌方情报 · 已录 ${state.foeIntel?.length || 0} 位 ›`));
     body.append(el("p", `第 ${state.day} 日 · ${World.deeds[state.deed][0]} · ${World.places[state.place].name}`, "ledger-stats"),
       el("p", World.deeds[state.deed][1], "ledger-note"));
     const tasks = Quests.list(state);
@@ -1751,6 +1783,7 @@
     $("ledger").dataset.panel = panel;
     if (panel === "character") renderCharacter(body);
     else if (panel === "bag") renderBag(body);
+    else if (panel === "intel") renderIntel(body);
     else renderJournal(body);
     if (active) {
       const replacement = $(active);
@@ -1775,6 +1808,8 @@
   $("ledger-content").addEventListener("click", e => {
     const btn = e.target.closest("button"); if (!btn) return;
     if (checkForNewerSave()) { renderLedger(); return; }
+    if (btn.id === "journal-intel") { openLedger("intel"); return; }
+    if (btn.id === "intel-back") { openLedger("journal"); return; }
     if (btn.id === "dossier-cultivation") { openCultivationOverview(); return; }
     if (btn.id === "toggle-tips") {
       state.hideTips = !state.hideTips;
@@ -1838,6 +1873,7 @@
   $("atlas-dispatch").addEventListener("click", () => openLedger("journal"));
   $("nav-bag").addEventListener("click", () => openLedger("bag"));
   $("nav-journal").addEventListener("click", () => openLedger("journal"));
+  $("battle-intel").addEventListener("click", () => openLedger("intel"));
   $("close-ledger").addEventListener("click", () => $("ledger").close());
 
   const prologue = [

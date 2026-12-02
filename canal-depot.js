@@ -71,7 +71,7 @@ const CanalDepot = (() => {
       });
     }
     if (c.stage === "audit" || c.stage === "done") add("duelWarden", c.stage === "done" ? "同河伯再演一次交闸" : "接河伯的三日交闸考",
-      c.stage === "done" ? "重演交手，原来的水契继续生效。" : "河伯举链后可以打断泄洪。带裂纹炉盖也可接住洪头，再趁关闸反震。", fight);
+      c.stage === "done" ? "重演交手，原来的水契继续生效。" : "河伯握住闸链，等你来接班。", fight);
   }
   function task(s, next) {
     const c = s.depot;

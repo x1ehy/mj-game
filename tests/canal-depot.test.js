@@ -68,12 +68,12 @@ test("warden conceals ordinary choices, signals flood and exposes the closing wi
   assert.ok(W.equip(s, "lid")); act(s, "duelWarden");
   const b = s.battle;
   b.duel.move = "jab";
-  const ordinary = C.forecast(b, s);
-  b.duel.move = "gather"; assert.deepEqual(ordinary, C.forecast(b, s));
-  fight(s, "hit"); assert.equal(C.forecast(b, s).charging, true);
+  const ordinary = C.roundReport(b);
+  b.duel.move = "gather"; assert.deepEqual(ordinary, C.roundReport(b));
+  fight(s, "hit"); assert.equal(C.roundReport(b).charging, true);
   const hp = b.health;
   fight(s, "brace"); assert.equal(b.health, hp); assert.equal(b.counterReady, true);
-  assert.match(C.forecast(b, s).title, /关闸/);
+  assert.match(C.roundReport(b).title, /泄洪.*格挡/);
   const armor = b.armor;
   fight(s, "counter"); assert.ok(armor - b.armor > C.attributes(s).attack);
   b.health = 1; b.shield = false; b.duel.move = "slam"; fight(s, "hit");

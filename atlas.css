@@ -197,6 +197,21 @@ button:hover:not(:disabled) { text-decoration-color: currentColor; }
 .arena-art[data-foe="wellLion"] { --scene: url("art/locations/well-lion.webp"); background-position: right 34%; }
 .arena-art[data-foe="scaleBeast"] { --scene: url("art/locations/scale-beast.webp"); background-position: right 52%; }
 .arena-art[data-foe="riverWarden"] { --scene: url("art/locations/river-warden.webp"); background-position: right 45%; }
+#battle-intel, #journal-intel, #intel-back { min-height: 44px; padding: .35rem 0; text-decoration: underline; text-underline-offset: .2em; }
+.foe-entry { border-bottom: 1px solid var(--line); padding: .4rem 0; }
+.foe-entry summary { padding: .7rem .15rem; cursor: pointer; color: var(--ink); }
+.foe-entry summary small { margin-left: .65rem; color: var(--muted); }
+.foe-portrait { height: clamp(7rem, 23vh, 12rem); background: #2c3b31 var(--portrait) center 35% / cover no-repeat; }
+.foe-entry[data-foe="furnace"] .foe-portrait { background: url("art/concepts/attendance-furnace.png") center / contain no-repeat, url("art/locations/alchemy-room.webp") center / cover; }
+.foe-entry[data-foe="sluice"] { --portrait: url("art/locations/sluice.webp"); }
+.foe-entry[data-foe="thor"] { --portrait: url("art/locations/thor-inspection.webp"); }
+.foe-entry[data-foe="scaleBeast"] { --portrait: url("art/locations/scale-beast.webp"); }
+.foe-entry[data-foe="wellLion"] { --portrait: url("art/locations/well-lion.webp"); }
+.foe-entry[data-foe="riverWarden"] { --portrait: url("art/locations/river-warden.webp"); }
+.foe-entry p { margin: .55rem 0; line-height: 1.65; }
+.foe-entry p:first-of-type { color: var(--muted); font-size: .9rem; }
+.foe-entry ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(8rem,1fr)); gap: .45rem; }
+.foe-entry li small { margin-right: .5rem; color: var(--seal); }
 .arena-art[data-foe="riverWarden"][data-charging] { box-shadow: inset 0 -.65rem 1.5rem #74dacc99; }
 .arena-art[data-gesture="flood"]::after { content: ""; position: absolute; inset: 30% 0 0; pointer-events: none; background: linear-gradient(0deg,#49969caa,transparent); }
 @media (prefers-reduced-motion: no-preference) {

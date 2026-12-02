@@ -22,7 +22,7 @@ test("both artifacts win using only visible tells; Thor's first win pays once an
       const s = inspection(equipped);
       s.battle.duel = { move: "jab", seed };
       while (!s.battle.outcome && s.battle.round < 30) {
-        const choices = C.forecast(s.battle, s).warning ? ["brace", "tide", "snap", "hit"] : ["counter", "stance", "hit"];
+        const choices = C.roundReport(s.battle).charging ? ["brace", "tide", "snap", "hit"] : ["counter", "stance", "hit"];
         const moves = C.commands(s.battle, s);
         play(s, choices.find(id => moves.some(move => move.id === id && !move.disabled)));
       }
@@ -98,18 +98,18 @@ test("pills spend one turn and persist only if the action executes", () => {
   assert.equal(C.commands(revived.battle, revived).some(action => action.id === "pill"), false);
 });
 
-test("ordinary plans share a public forecast and commands; charge occupies a turn and commits the next", () => {
+test("ordinary plans share a round report and commands; charge occupies a turn and commits the next", () => {
   const s = inspection("seal");
   const ordinary = ["jab", "sweep", "recover", "gather"].map(move => {
     s.battle.duel = { move, seed: 9 };
-    return [C.forecast(s.battle, s), C.commands(s.battle, s)];
+    return [C.roundReport(s.battle), C.commands(s.battle, s)];
   });
   for (const view of ordinary) assert.deepEqual(view, ordinary[0]);
   play(s, "hit");
   assert.equal(s.battle.health, 10000);
   assert.match(s.battle.turns[0].text, /举锤聚雷/);
   assert.equal(s.battle.duel.move, "slam");
-  assert.equal(C.forecast(s.battle, s).warning, true);
+  assert.equal(C.roundReport(s.battle).charging, true);
   const resumed = JSON.parse(JSON.stringify(s));
   play(s, "tide"); play(resumed, "tide");
   assert.deepEqual(resumed, s);
@@ -179,7 +179,7 @@ test("old saves scale once and finish the already telegraphed inspection", () =>
   W.upgradeSave(s); W.upgradeSave(s);
   assert.equal(s.battle.maxHealth, 10000);
   assert.equal(s.battle.health, 6000); assert.equal(s.battle.armor, 8000);
-  assert.equal(C.forecast(s.battle, s).title, "贴地横锤");
+  assert.equal(C.intent(s.battle).title, "贴地横锤");
   play(s, "tide");
   assert.equal(s.battle.health, 1700); assert.equal(s.battle.armor, 4000);
 });

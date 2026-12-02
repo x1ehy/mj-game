@@ -92,7 +92,7 @@ const World = ((combat, water, rain, chart, ferry, alchemy, north, depot) => {
     return { version: 5, day: 1, place: "village", deed: "pending", stones: 3, xp: 0, waterCase: null,
       realm: "early", discoveries: [], hideTips: false, equipped: combat.loadout(), trackedQuest: null,
       debt: false, introduced: false, lesson: false,
-      broker: false, inventory: {}, cleared: { furnace: false, sluice: false }, battle: null,
+      broker: false, inventory: {}, cleared: { furnace: false, sluice: false }, battle: null, foeIntel: [],
       journal: [{ day: 1, text: "灭霸回村那天，告示上写着「无主灵田一亩」。灭建国正蹲在那亩田里拔草。" }] };
   }
   function log(s, text, kind) {
@@ -136,6 +136,16 @@ const World = ((combat, water, rain, chart, ferry, alchemy, north, depot) => {
   function resumeSave(s) {
     upgradeSave(s);
     alchemy.resume(s);
+    if (!s.foeIntel) {
+      // Unique loot, verdicts and surviving defeat logs identify completed old encounters.
+      const wins = { furnace: s.cleared.furnace, sluice: s.cleared.sluice, thor: s.inventory.buckle,
+        wellLion: s.inventory.dutyTag, scaleBeast: s.northCase?.verdict === "force",
+        riverWarden: ["won", "done"].includes(s.depot?.stage) };
+      const known = Object.keys(combat.foes).filter(id => wins[id] ||
+        (s.battle?.id === id && s.battle.outcome) ||
+        s.journal.some(entry => entry.text.startsWith(`灭霸败给${combat.foes[id].title}，`)));
+      if (known.length) s.foeIntel = known;
+    }
     if (s.battle && !s.battle.outcome) {
       // v0.1.0 saved active rounds. Refund the doses still listed in their battle log.
       const dose = `灭霸服下${combat.pill.name}，灵力 +`;
@@ -457,6 +467,10 @@ const World = ((combat, water, rain, chart, ferry, alchemy, north, depot) => {
     }
     if (action === "retry" && b.outcome === "defeat") { s.battle = combat.start(b.id, s); return true; }
     if (!combat.turn(b, s, action, motions)) return false;
+    if (b.outcome && !s.foeIntel?.includes(b.id)) {
+      (s.foeIntel ??= []).push(b.id);
+      b.newIntel = true;
+    }
     if (b.outcome === "victory") {
       if (b.id === "riverWarden") {
         if (s.depot.stage === "audit") s.depot.stage = "won";

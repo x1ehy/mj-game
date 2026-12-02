@@ -58,7 +58,7 @@ test("the beast can be interrupted; defeat, retreat and unfinished battle reload
   let s = oldWell(false);
   act(s, "challengeScale");
   fight(s, "hit");
-  assert.equal(C.forecast(s.battle, s).warning, true);
+  assert.equal(C.roundReport(s.battle).charging, true);
   s = reload(s);
   assert.equal(s.battle, null);
   assert.equal(s.northCase.verdict, null);
